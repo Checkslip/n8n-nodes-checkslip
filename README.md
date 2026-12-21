@@ -1,11 +1,8 @@
 # n8n-nodes-checkslip
 
-An [n8n](https://n8n.io) community node for Checkslip's [slip lookup API](https://checkslip.com).
+n8n community node for the [Checkslip slip lookup API](https://checkslip.com). Send the slip image or its QR text from your workflow, and Checkslip asks the bank or wallet that issued the slip for the transfer details. Your workflow decides what to do with the result. 1 credit is taken only when the transfer is found.
 
-Checkslip looks up Thai transfer slips. You send the text of the QR code on a slip, or a photo of
-the slip, and Checkslip asks the bank or wallet that holds the transfer and returns what it has:
-amount, time, sender and receiver, as far as the source shows them. Whether to accept the payment
-is your decision, made against your own order.
+ปลั๊กอิน n8n สำหรับ[API เช็คสลิปโอนเงิน](https://checkslip.com) ของ Checkslip ส่งรูปสลิปหรือข้อความ QR จาก workflow ไปถามธนาคารหรือวอลเล็ทต้นทาง แล้วได้ผลว่าพบรายการโอนนั้นไหม ณ เวลาที่ถาม หักเครดิตเฉพาะเมื่อพบรายการ
 
 ## Install
 

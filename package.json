@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-checkslip",
   "version": "0.1.0",
-  "description": "n8n community node for Checkslip: look up the transfer behind a Thai transfer slip, bank or wallet, from a slip QR or image. https://checkslip.com",
+  "description": "n8n node for the Checkslip API: send a Thai bank or wallet slip (image or QR text) to ask the bank or wallet that issued it whether that transfer is there, and get its details when it is found.",
   "keywords": [
     "n8n-community-node-package",
     "n8n",

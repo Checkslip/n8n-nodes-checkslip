@@ -2,8 +2,6 @@
 
 n8n community node for the [Checkslip slip lookup API](https://checkslip.com). Send the slip image or its QR text from your workflow, and Checkslip asks the bank or wallet that issued the slip for the transfer details. Your workflow decides what to do with the result. 1 credit is taken only when the transfer is found.
 
-ปลั๊กอิน n8n สำหรับ[API เช็คสลิปโอนเงิน](https://checkslip.com) ของ Checkslip ส่งรูปสลิปหรือข้อความ QR จาก workflow ไปถามธนาคารหรือวอลเล็ทต้นทาง แล้วได้ผลว่าพบรายการโอนนั้นไหม ณ เวลาที่ถาม หักเครดิตเฉพาะเมื่อพบรายการ
-
 ## Install
 
 In n8n, go to **Settings → Community nodes → Install** and enter:

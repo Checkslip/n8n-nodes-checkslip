@@ -1,0 +1,66 @@
+{
+  "name": "n8n-nodes-checkslip",
+  "version": "0.1.0",
+  "description": "n8n community node for Checkslip: look up the transfer behind a Thai transfer slip, bank or wallet, from a slip QR or image. https://checkslip.com",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "checkslip",
+    "slip",
+    "thailand",
+    "promptpay",
+    "bank",
+    "transfer",
+    "qr"
+  ],
+  "license": "MIT",
+  "homepage": "https://checkslip.com",
+  "author": {
+    "name": "Checkslip",
+    "url": "https://checkslip.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Checkslip/n8n-nodes-checkslip.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/CheckslipApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Checkslip/Checkslip.node.js"
+    ]
+  },
+  "scripts": {
+    "build": "tsup && node scripts/copy-icons.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint credentials nodes --ext .ts",
+    "format": "prettier --write credentials nodes",
+    "pretest": "npm run build",
+    "test": "node --test test/*.test.mjs",
+    "check:deps": "node scripts/check-no-runtime-deps.mjs",
+    "prepublishOnly": "npm run build && npm run check:deps"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "@checkslip/sdk": "^0.14.1",
+    "@types/node": "^22.20.8",
+    "@typescript-eslint/parser": "^8.18.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-n8n-nodes-base": "^1.16.3",
+    "n8n-workflow": "^1.82.0",
+    "prettier": "^3.4.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  },
+  "type": "commonjs"
+}

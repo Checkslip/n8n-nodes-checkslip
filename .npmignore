@@ -1,0 +1,8 @@
+# Only dist ships; `files` in package.json already limits it, this is a belt.
+credentials/
+nodes/
+scripts/
+test/
+tsup.config.ts
+tsconfig.json
+.eslintrc.js

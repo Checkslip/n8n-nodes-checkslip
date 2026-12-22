@@ -1,0 +1,57 @@
+{
+  "name": "Checkslip — look up a slip and branch on the outcome",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "When clicking Test workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "operation": "lookupSlip",
+        "inputType": "qr",
+        "qr": "0033000600000101030060000000000000000000",
+        "clientReference": "order-1234"
+      },
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Checkslip",
+      "type": "n8n-nodes-checkslip.checkslip",
+      "typeVersion": 1,
+      "position": [220, 0],
+      "credentials": { "checkslipApi": { "id": "1", "name": "Checkslip account" } },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "version": 2 },
+          "combinator": "and",
+          "conditions": [
+            {
+              "operator": { "type": "string", "operation": "equals" },
+              "leftValue": "={{ $json.outcome }}",
+              "rightValue": "FOUND"
+            }
+          ]
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [440, 0]
+    }
+  ],
+  "connections": {
+    "When clicking Test workflow": { "main": [[{ "node": "Checkslip", "type": "main", "index": 0 }]] },
+    "Checkslip": { "main": [[{ "node": "Found?", "type": "main", "index": 0 }]] }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Looks up one slip by QR text. On Error is set to Continue, so a failed item arrives with error, code, status and request_id instead of stopping the run: branch on code to tell INVALID_QR from UNAVAILABLE. Compare slip.amount and slip.receiver with your order before accepting a payment; outcome is an open set, so treat any word other than FOUND as not found."
+  }
+}

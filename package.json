@@ -17,6 +17,7 @@
   "homepage": "https://checkslip.com",
   "author": {
     "name": "Checkslip",
+    "email": "support@checkslip.com",
     "url": "https://checkslip.com"
   },
   "repository": {
@@ -47,7 +48,8 @@
     "test": "node --test test/*.test.mjs",
     "check:deps": "node scripts/check-no-runtime-deps.mjs",
     "prepublishOnly": "npm run build && npm run check:deps",
-    "release": "n8n-node release"
+    "release": "n8n-node release",
+    "scan": "npm pack --silent >/dev/null && npx -y @n8n/scan-community-package \"./$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)\""
   },
   "peerDependencies": {
     "n8n-workflow": "*"

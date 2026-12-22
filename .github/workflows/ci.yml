@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Callable so the release job can run the full suite against its own release
+  # branch: a pull request opened with GITHUB_TOKEN does not raise events, so
+  # it would otherwise get no checks at all.
+  workflow_call:
+    inputs:
+      ref:
+        description: The ref to check out. Defaults to the triggering ref.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  # github.workflow differs when this workflow is called by another one, which
+  # keeps a called run from cancelling the push-triggered run on the same ref.
+  group: ci-${{ github.workflow }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, typecheck, build, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # Pinned, not lts/*: a new LTS must not change a release build under
+          # us. A floating devDependency turned sdk-php's CI red on 22 Dec 2026
+          # on a tree that had passed hours earlier; same class of surprise.
+          node-version: '22'
+          cache: 'npm'
+      # node 22 ships npm 10.9, which resolves a nested dependency to a
+      # different path than the npm 11 that wrote package-lock.json, so
+      # `npm ci` fails with "Missing: ignore@7.0.18 from lock file". Measured
+      # in a node:22 container: 10.9.9 fails, 11.21.3 succeeds on the same
+      # lock. publish.yml already pins npm; this is the same pin, so CI and the
+      # release run the same tool.
+      - name: Use the npm that wrote the lockfile
+        run: npm install -g npm@^11.5.1
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: No runtime dependencies
+        run: npm run check:deps
+      - run: npm test
+
+  # The node has to load in a real n8n, not only compile. Installing into
+  # ~/.n8n/nodes is how n8n loads a community node from disk; it deliberately
+  # does NOT exercise the UI installer, which refuses an unvetted package
+  # unless N8N_UNVERIFIED_PACKAGES_ENABLED is set.
+  loads-in-n8n:
+    name: Loads in n8n
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+      # node 22 ships npm 10.9, which resolves a nested dependency to a
+      # different path than the npm 11 that wrote package-lock.json, so
+      # `npm ci` fails with "Missing: ignore@7.0.18 from lock file". Measured
+      # in a node:22 container: 10.9.9 fails, 11.21.3 succeeds on the same
+      # lock. publish.yml already pins npm; this is the same pin, so CI and the
+      # release run the same tool.
+      - name: Use the npm that wrote the lockfile
+        run: npm install -g npm@^11.5.1
+      - run: npm ci
+      - run: npm run build
+      # Pack on Node 22, which is what publish.yml builds the release with, so
+      # the tarball under test is the one that would ship.
+      - name: Pack the release tarball
+        run: |
+          set -euo pipefail
+          npm pack --silent >/dev/null
+          mv n8n-nodes-checkslip-*.tgz "$RUNNER_TEMP/node-under-test.tgz"
+          ls -l "$RUNNER_TEMP/node-under-test.tgz"
+
+      # n8n itself refuses Node 22: "Your Node.js version 22.24.0 is currently
+      # not supported by n8n. Please use a Node.js version that satisfies the
+      # following version range: >=24.0.0". So it runs on 24, while the package
+      # above was still built on 22.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: n8n loads the node and its credential
+        run: |
+          set -euo pipefail
+          node --version
+          mkdir -p "$HOME/.n8n/nodes" && cd "$HOME/.n8n/nodes"
+          npm init -y >/dev/null
+          npm install --omit=dev "$RUNNER_TEMP/node-under-test.tgz" >/dev/null
+          cd "$HOME"
+          # n8n prints what it loaded at debug level. Fail unless it names this
+          # package with one node and one credential.
+          timeout 300 env N8N_LOG_LEVEL=debug N8N_DIAGNOSTICS_ENABLED=false \
+            npx --yes n8n@latest start > n8n.log 2>&1 || true
+          if grep -q 'Loaded all credentials and nodes from n8n-nodes-checkslip' n8n.log; then
+            grep -m1 'Loaded all credentials and nodes from n8n-nodes-checkslip' n8n.log
+          else
+            echo "::error::n8n did not report loading n8n-nodes-checkslip"
+            tail -40 n8n.log
+            exit 1
+          fi

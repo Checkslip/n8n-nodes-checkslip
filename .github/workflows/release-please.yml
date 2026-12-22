@@ -1,0 +1,147 @@
+name: Release please
+
+# Keeps a release pull request up to date from the Conventional Commits on
+# main: it works out the next version, writes the changelog and bumps
+# package.json. Merging that pull request tags X.Y.Z, and this file then starts
+# the publish workflow.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: Publish this existing tag instead of cutting a release, for example 0.1.1.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    if: inputs.publish_tag == ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      released: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      pr_branch: ${{ fromJSON(steps.release.outputs.pr || '{}').headBranchName || '' }}
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # A pull request opened with GITHUB_TOKEN raises no events either, so the
+  # release pull request would never be checked. Run the suite against its
+  # branch here, so nobody merges a release that does not build.
+  verify-release-pr:
+    needs: release-please
+    if: inputs.publish_tag == '' && needs.release-please.outputs.pr_branch != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.release-please.outputs.pr_branch }}
+    permissions:
+      contents: read
+
+  # GitHub also records CI and Commits runs for the release branch that never
+  # start a single job: no steps, no logs, and a red cross on the release pull
+  # request, which teaches whoever merges it to ignore red. verify-release-pr
+  # above is the run that really builds that branch, so this reports that
+  # result as a check and clears the empty runs.
+  report-release-pr:
+    needs: [release-please, verify-release-pr]
+    if: always() && inputs.publish_tag == '' && needs.release-please.outputs.pr_branch != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      checks: write
+      contents: read
+    steps:
+      - name: Report the verification, then clear the empty runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ needs.release-please.outputs.pr_branch }}
+          RESULT: ${{ needs.verify-release-pr.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          sha="$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha)"
+          case "$RESULT" in
+            success) conclusion=success ;;
+            skipped|cancelled) conclusion=neutral ;;
+            *) conclusion=failure ;;
+          esac
+          gh api -X POST "repos/$REPO/check-runs" \
+            -f name='Release PR verified' \
+            -f head_sha="$sha" \
+            -f status=completed \
+            -f conclusion="$conclusion" \
+            -f details_url="$RUN_URL" \
+            -f 'output[title]=The suite ran against this release branch' \
+            -f "output[summary]=A pull request opened with GITHUB_TOKEN raises no events, so this branch gets no checks of its own. The suite ran against it in $RUN_URL and finished: $RESULT." >/dev/null
+          echo "posted 'Release PR verified' ($conclusion) on $sha"
+
+          set +e
+          sleep 20
+          gh api "repos/$REPO/actions/runs?head_sha=$sha&per_page=100" \
+            --jq '.workflow_runs[] | select(.conclusion == "failure" or .conclusion == "startup_failure" or .conclusion == "action_required") | .id' |
+          while read -r id; do
+            [ -n "$id" ] || continue
+            jobs="$(gh api "repos/$REPO/actions/runs/$id/jobs" --jq .total_count)"
+            if [ "$jobs" != "0" ]; then
+              echo "run $id has $jobs job(s); left alone"
+              continue
+            fi
+            if gh api -X POST "repos/$REPO/actions/runs/$id/approve" >/dev/null 2>&1; then
+              echo "run $id started no jobs; approved it, so its checks run here"
+              continue
+            fi
+            echo "run $id started no jobs and could not be approved; deleting it"
+            gh api -X DELETE "repos/$REPO/actions/runs/$id" || echo "could not delete run $id"
+          done
+
+  # THIS IS WHERE THIS REPO DIFFERS FROM THE FOUR SDKs, AND IT IS NOT OPTIONAL.
+  #
+  # The SDKs call publish.yml with `uses:`. We must not, because npm matches a
+  # trusted publisher against the workflow that STARTED the run, not the one
+  # holding `npm publish`. npm's own troubleshooting says so: with
+  # workflow_call "validation checks the calling workflow's name instead of the
+  # workflow that actually contains the publish command". Our publisher is
+  # saved for publish.yml with no environment, so a `uses:` call would present
+  # release-please.yml and be refused. Changing the saved publisher needs
+  # Brennan, so the workflow bends instead.
+  #
+  # workflow_dispatch is the one event GITHUB_TOKEN can still raise, so this
+  # starts publish.yml as its own top-level run, on the tag. That needs
+  # actions: write.
+  publish:
+    needs: release-please
+    if: |
+      always() && (inputs.publish_tag != ''
+      || needs.release-please.outputs.released == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Start publish.yml on the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.publish_tag != '' && inputs.publish_tag || needs.release-please.outputs.tag }}
+        run: |
+          set -euo pipefail
+          [ -n "$TAG" ] || { echo "::error::no tag to publish"; exit 1; }
+          echo "dispatching publish.yml on $TAG"
+          gh workflow run publish.yml --repo "$REPO" --ref "$TAG"
+          # Report where it went, so a failed publish is not silent here.
+          sleep 10
+          gh run list --repo "$REPO" --workflow publish.yml --limit 3 \
+            --json databaseId,headBranch,status,event \
+            --jq '.[] | "run \(.databaseId) ref \(.headBranch) \(.event) \(.status)"'

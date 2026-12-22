@@ -91,16 +91,16 @@ test("get balance is a GET with no idempotency key", async () => {
 	assert.deepEqual(out[0][0].json, { credits: 42 });
 });
 
-test("402 is not retried and reports the API's own message", async () => {
+test("402 is not retried and says so in English", async () => {
 	const s = await api([
-		{ status: 402, body: { type: "about:blank", title: "Payment Required", detail: "Out of credit", code: "INSUFFICIENT_CREDIT" } },
+		{ status: 402, body: { type: "about:blank", title: "เครดิตไม่พอ", detail: "บัญชีไม่มีเครดิต", code: "NO_CREDIT" } },
 	]);
 	const ctx = context({
 		baseUrl: s.baseUrl,
 		params: { operation: "lookupSlip", inputType: "qr", qr: "q", clientReference: "" },
 	});
 	await assert.rejects(run(ctx), (error) => {
-		assert.match(error.message, /Out of credit/);
+		assert.equal(error.message, "402 NO_CREDIT: Not enough credit.");
 		return true;
 	});
 	assert.equal(s.seen.length, 1, "402 means stop, not retry: a retry would risk a second charge");
@@ -148,7 +148,7 @@ test("continueOnFail reports error, code, status and request_id and keeps going"
 		}),
 	);
 	const json = out[0][0].json;
-	assert.match(json.error, /Not a slip/);
+	assert.equal(json.error, "422 INVALID_QR: Invalid QR.");
 	assert.equal(json.code, "INVALID_QR");
 	assert.equal(json.status, 422);
 	assert.equal(json.request_id, "req_abc");

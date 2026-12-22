@@ -102,7 +102,10 @@ test("an image upload sends the same field name and filename", async () => {
 	assert.deepEqual(wire(after_.sent), wire(before.sent));
 });
 
-test("the error message a failing item carries is the same string", async () => {
+// 0.2.2 changed the sentence on purpose: 0.1.0 printed the API's own text, which
+// is Thai, and n8n wants a verified node in English. The start of the message
+// did not change, so a workflow matching on the status or the code keeps working.
+test("the error message still starts with the same status and code", async () => {
 	const reply = {
 		status: 422,
 		requestId: "req_abc",
@@ -111,11 +114,8 @@ test("the error message a failing item carries is the same string", async () => 
 	const before = await drive(Old, [reply], QR, { continueOnFail: true });
 	const after_ = await drive(New, [reply], QR, { continueOnFail: true });
 
-	assert.equal(
-		after_.output[0][0].json.error,
-		before.output[0][0].json.error,
-		"the message a workflow may be matching on must not change",
-	);
+	assert.equal(before.output[0][0].json.error, "422 INVALID_QR: Not a slip");
+	assert.equal(after_.output[0][0].json.error, "422 INVALID_QR: Invalid QR.");
 });
 
 test("0.1.1 adds code, status and request_id and removes nothing", async () => {

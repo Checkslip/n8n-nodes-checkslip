@@ -79,7 +79,7 @@ fields:
 
 | Field | What it holds |
 | --- | --- |
-| `error` | The message, the same text the error itself carries |
+| `error` | The message, in English, the same text the error itself carries |
 | `code` | The API's error code, such as `INVALID_QR`, or `null` |
 | `status` | The HTTP status, or `null` |
 | `request_id` | The request id to quote to support, or `null` |

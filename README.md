@@ -74,6 +74,9 @@ not, because an unrecognised word falls through.
 Problems with the request itself, such as a QR that holds no slip we can look up, arrive as errors
 rather than as an `outcome`.
 
+By default (**On Error** set to **Stop Workflow**), the run stops at the first item that fails and shows
+the error.
+
 In the node's Settings, set **On Error** to **Continue** to handle them as data instead. The failing
 item then carries four fields:
 

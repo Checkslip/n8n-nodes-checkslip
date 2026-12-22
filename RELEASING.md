@@ -76,6 +76,10 @@ npm trust github n8n-nodes-checkslip \
 Four fields, exactly: owner `Checkslip`, repository `n8n-nodes-checkslip`,
 workflow `publish.yml`, environment blank.
 
+**`npm trust` needs a terminal (TTY).** Its web approval step cannot complete
+without one, so it will not run from a script, a CI job or any non-interactive
+shell. Run it from an interactive terminal, or use the website form instead.
+
 **`--allow-publish` is not optional.** A new configuration permits
 `npm stage publish` only, and `.github/workflows/publish.yml` runs
 `npm publish` by way of `n8n-node release`. Without it the release fails.
@@ -134,3 +138,32 @@ npm stage reject <stage-id>          # prompts for 2FA
 
 Leaving it staged indefinitely has one cost: someone could click **Approve**,
 which would publish `0.0.1` for real and burn that version number.
+
+## What 0.1.0 actually produced, 22 Dec 2026
+
+The first release went out from run
+[51021531581](https://github.com/Checkslip/n8n-nodes-checkslip/actions/runs/51021531581)
+on tag `0.1.0` at commit `1e8d88d02`. Recorded so a later release has something
+to compare against:
+
+- 8 files, 41.9 kB packed, 158.8 kB unpacked; `dist/` plus README, LICENSE and
+  package.json, which npm always includes
+- `latest` points at 0.1.0; `0.0.0-stage` remains as the bootstrap placeholder
+- provenance names repository `Checkslip/n8n-nodes-checkslip`, workflow
+  `.github/workflows/publish.yml`, ref `refs/tags/0.1.0`, commit `1e8d88d02`,
+  builder `github-hosted`, 2 signatures
+- the readme npm serves is README.md byte for byte (3526 bytes,
+  sha256 `9e612e7f…`), English, no Thai
+- `dependencies` is empty. Installing it pulls the `n8n-workflow` peer tree,
+  which a real n8n already provides — that is why it is a peer dependency and
+  not a dependency, and it is not a verification problem
+- a real n8n container logged `Loaded all credentials and nodes from
+  n8n-nodes-checkslip {credentials:1, nodes:1}` with no error
+
+One cosmetic gap seen in that run: `No codex available for: checkslip`. A
+`*.codex.json` beside the node would give the UI its categories and doc links.
+Not required, and not a blocker for verification.
+
+**The registry lags.** `latest` still read `0.0.0-stage` for 13 polls — about
+two minutes — after the publish job had gone green. Read the specific version,
+and poll before concluding a publish failed.

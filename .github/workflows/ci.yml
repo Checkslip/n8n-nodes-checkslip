@@ -55,6 +55,41 @@ jobs:
         run: npm run check:deps
       - run: npm test
 
+  # n8n's own community-node rules, against the package as it would be published.
+  # The published 0.1.0 fails these with nine restricted globals, all from the
+  # SDK it bundled; nothing in the repo could see that, which is why it shipped.
+  scan:
+    name: n8n community-node rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # 24, not 22: the scanner depends on isolated-vm, which requires >=24.
+          node-version: '24'
+          cache: 'npm'
+      - name: Use the npm that wrote the lockfile
+        run: npm install -g npm@^11.5.1
+      - run: npm ci
+      - run: npm run build
+      - name: Pack and scan with n8n's own rules
+        run: |
+          set -euo pipefail
+          npm pack --silent >/dev/null
+          tgz="$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)"
+          dir="$RUNNER_TEMP/scan-pkg"
+          mkdir -p "$dir"
+          # The scanner takes a DIRECTORY or a package name, never a tarball: given
+          # a .tgz it exits 1 with `is not a directory` before reading any code, so
+          # the gate would be red without having scanned anything.
+          tar -xzf "$tgz" -C "$dir" --strip-components=1
+          test -f "$dir/package.json"
+          test -d "$dir/dist" || { echo "::error::no dist/ in the package; nothing would be linted"; exit 1; }
+          npx -y @n8n/scan-community-package "$dir"
+
   # The node has to load in a real n8n, not only compile. Installing into
   # ~/.n8n/nodes is how n8n loads a community node from disk; it deliberately
   # does NOT exercise the UI installer, which refuses an unvetted package

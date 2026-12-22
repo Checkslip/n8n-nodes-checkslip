@@ -118,12 +118,12 @@ npm run release        # release-it: bump, changelog, commit, tag, push
 
 It requires a clean working directory on `main` with an upstream and at least
 one new commit, and it does **not** publish to npm by itself
-(`--npm.publish=false`) — the tag it pushes is what makes CI publish.
+(`--npm.publish=false`). The tag it pushes is what makes CI publish.
 
 ## Afterwards: clear the throwaway
 
 Only once `0.1.0` is live. A pending staged version does **not** block a
-different version number — npm: *"You can still publish packages normally while
+different version number. npm: *"You can still publish packages normally while
 you have staged packages pending"*, and only the exact staged string is
 reserved. So there is no reason to reject `0.0.1` before the real release, and
 one reason not to: npm documents reject as *"removing it from the registry"*
@@ -155,7 +155,7 @@ to compare against:
 - the readme npm serves is README.md byte for byte (3526 bytes,
   sha256 `9e612e7f…`), English, no Thai
 - `dependencies` is empty. Installing it pulls the `n8n-workflow` peer tree,
-  which a real n8n already provides — that is why it is a peer dependency and
+  which a real n8n already provides. That is why it is a peer dependency and
   not a dependency, and it is not a verification problem
 - a real n8n container logged `Loaded all credentials and nodes from
   n8n-nodes-checkslip {credentials:1, nodes:1}` with no error
@@ -164,6 +164,6 @@ One cosmetic gap seen in that run: `No codex available for: checkslip`. A
 `*.codex.json` beside the node would give the UI its categories and doc links.
 Not required, and not a blocker for verification.
 
-**The registry lags.** `latest` still read `0.0.0-stage` for 13 polls — about
-two minutes — after the publish job had gone green. Read the specific version,
+**The registry lags.** `latest` still read `0.0.0-stage` for 13 polls, about
+two minutes, after the publish job had gone green. Read the specific version,
 and poll before concluding a publish failed.

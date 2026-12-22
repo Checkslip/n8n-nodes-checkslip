@@ -79,5 +79,5 @@ Ruling: checkslip/proofreader `h-mx6qdyjb54324b`, applied to this repo in `h-mxy
 ## Releasing
 
 See [RELEASING.md](RELEASING.md). In short: release-please opens a release PR, merging it tags the release, and
-that starts the publish workflow, which publishes to npm with provenance. Nothing is published from a laptop —
+that starts the publish workflow, which publishes to npm with provenance. Nothing is published from a laptop:
 n8n does not accept a verified node published that way.

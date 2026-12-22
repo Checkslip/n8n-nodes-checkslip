@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/Checkslip/n8n-nodes-checkslip/compare/0.2.0...0.2.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* let the credential test pass for a key that can only look up slips ([0b3a7dc](https://github.com/Checkslip/n8n-nodes-checkslip/commit/0b3a7dce103281109e9f003534a95998da93f592))
+
 ## [0.2.0](https://github.com/Checkslip/n8n-nodes-checkslip/compare/0.1.0...0.2.0) (2026-12-22)
 
 

@@ -5,7 +5,7 @@
 
 ### Bug Fixes
 
-* send failed lookups to the Error output when On Error uses it ([39c5048](https://github.com/Checkslip/n8n-nodes-checkslip/commit/39c5048467e4ccfdfa89804e9f15a13972b6d4b8))
+* send failed lookups to the Error output when On Error uses it ([39c5048](https://github.com/Checkslip/n8n-nodes-checkslip/commit/39c5048467e4ccfdfa89804e9f15a13972b6d4b8)). Broken in 0.2.0 and 0.2.1.
 * write error messages in English ([0179075](https://github.com/Checkslip/n8n-nodes-checkslip/commit/01790751e6dfd29fdf5cbe26cdbfd461c1221f34))
 
 ## [0.2.1](https://github.com/Checkslip/n8n-nodes-checkslip/compare/0.2.0...0.2.1) (2026-12-22)

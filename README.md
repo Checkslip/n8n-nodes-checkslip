@@ -116,9 +116,12 @@ The node needs one credential, **Checkslip API**:
 - **API Key**: the key for your Checkslip account, sent as `Authorization: Bearer csk_…`.
 - **Base URL**: leave this as `https://api.checkslip.com` unless Checkslip gave you another host.
 
-**Look Up Slip** needs a key that can look up slips. **Get Balance** also needs
-`credit:read` or `billing:read`; a key without either answers `403` on that operation and on the
-credential test.
+**Look Up Slip** needs a key that can look up slips. **Get Balance** needs
+`credit:read` or `billing:read`; a key without either answers `403` on that operation.
+
+The credential test in n8n checks that the key works, not what it is allowed to do. A key that can
+only look up slips passes, and so does a key that cannot look up slips at all. The test fails if the
+key does not work or the account is suspended.
 
 The node never reads the key itself: n8n adds the `Authorization` header from the credential.
 

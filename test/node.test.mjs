@@ -99,3 +99,16 @@ test("the slip image is read from binary data rather than a pasted string", () =
 	assert.ok(binary, "there is a binary field parameter");
 	assert.equal(binary.default, "data");
 });
+
+test("the credential test asks a path that needs no permission, and always sends the key", () => {
+	// The balance path answers 403 to a key that can only look up slips, which
+	// showed a working key as red. The scopes path answers 200 with no key at all,
+	// so a test that dropped the header would pass for everyone.
+	assert.equal(credential.test.request.url, "/api/api-keys/scopes");
+	assert.equal(credential.test.request.method, "GET");
+	assert.equal(credential.test.request.ignoreHttpStatusErrors, undefined);
+	const rules = Object.fromEntries(credential.test.rules.map((r) => [r.properties.value, r.properties.message]));
+	assert.match(rules[403], /suspended/);
+	assert.match(rules[429], /try again later/, "a 429 has two causes, so the message blames neither");
+	assert.match(credential.authenticate.properties.headers.Authorization, /^=Bearer \{\{/);
+});

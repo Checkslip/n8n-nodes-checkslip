@@ -115,18 +115,34 @@ jobs:
         run: npm install -g npm@^11.5.1
       - run: npm ci
       - run: npm run build
-      - name: n8n loads the node and its credential
+      # Pack on Node 22, which is what publish.yml builds the release with, so
+      # the tarball under test is the one that would ship.
+      - name: Pack the release tarball
         run: |
           set -euo pipefail
           npm pack --silent >/dev/null
-          tgz="$(pwd)/$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)"
+          mv n8n-nodes-checkslip-*.tgz "$RUNNER_TEMP/node-under-test.tgz"
+          ls -l "$RUNNER_TEMP/node-under-test.tgz"
+
+      # n8n itself refuses Node 22: "Your Node.js version 22.24.0 is currently
+      # not supported by n8n. Please use a Node.js version that satisfies the
+      # following version range: >=24.0.0". So it runs on 24, while the package
+      # above was still built on 22.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: n8n loads the node and its credential
+        run: |
+          set -euo pipefail
+          node --version
           mkdir -p "$HOME/.n8n/nodes" && cd "$HOME/.n8n/nodes"
           npm init -y >/dev/null
-          npm install --omit=dev "$tgz" >/dev/null
+          npm install --omit=dev "$RUNNER_TEMP/node-under-test.tgz" >/dev/null
           cd "$HOME"
           # n8n prints what it loaded at debug level. Fail unless it names this
           # package with one node and one credential.
-          timeout 240 env N8N_LOG_LEVEL=debug N8N_DIAGNOSTICS_ENABLED=false \
+          timeout 300 env N8N_LOG_LEVEL=debug N8N_DIAGNOSTICS_ENABLED=false \
             npx --yes n8n@latest start > n8n.log 2>&1 || true
           if grep -q 'Loaded all credentials and nodes from n8n-nodes-checkslip' n8n.log; then
             grep -m1 'Loaded all credentials and nodes from n8n-nodes-checkslip' n8n.log

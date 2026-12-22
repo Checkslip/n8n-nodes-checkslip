@@ -74,8 +74,8 @@ not, because an unrecognised word falls through.
 Problems with the request itself, such as a QR that holds no slip we can look up, arrive as errors
 rather than as an `outcome`.
 
-Turn on **Continue On Fail** to handle them as data instead. The failing item then carries four
-fields:
+In the node's Settings, set **On Error** to **Continue** to handle them as data instead. The failing
+item then carries four fields:
 
 | Field | What it holds |
 | --- | --- |
@@ -94,8 +94,8 @@ the network failed, the request timed out, or the item had no image in the binar
 `error` says which.
 
 With **On Error** set to **Continue (using error output)**, the failing item leaves through the Error
-output, and n8n may keep only `error`. That text starts with the status and the code, for example
-`422 INVALID_QR:`.
+output, and of these four fields n8n may keep only `error`. When the API answered with an error code,
+that text starts with the status and the code, for example `422 INVALID_QR:`.
 
 ## Retries
 

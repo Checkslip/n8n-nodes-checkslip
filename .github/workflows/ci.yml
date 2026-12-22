@@ -39,6 +39,14 @@ jobs:
           # on a tree that had passed hours earlier; same class of surprise.
           node-version: '22'
           cache: 'npm'
+      # node 22 ships npm 10.9, which resolves a nested dependency to a
+      # different path than the npm 11 that wrote package-lock.json, so
+      # `npm ci` fails with "Missing: ignore@7.0.18 from lock file". Measured
+      # in a node:22 container: 10.9.9 fails, 11.21.3 succeeds on the same
+      # lock. publish.yml already pins npm; this is the same pin, so CI and the
+      # release run the same tool.
+      - name: Use the npm that wrote the lockfile
+        run: npm install -g npm@^11.5.1
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -63,6 +71,14 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+      # node 22 ships npm 10.9, which resolves a nested dependency to a
+      # different path than the npm 11 that wrote package-lock.json, so
+      # `npm ci` fails with "Missing: ignore@7.0.18 from lock file". Measured
+      # in a node:22 container: 10.9.9 fails, 11.21.3 succeeds on the same
+      # lock. publish.yml already pins npm; this is the same pin, so CI and the
+      # release run the same tool.
+      - name: Use the npm that wrote the lockfile
+        run: npm install -g npm@^11.5.1
       - run: npm ci
       - run: npm run build
       - name: Scan the packed tarball with n8n's rules
@@ -89,6 +105,14 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+      # node 22 ships npm 10.9, which resolves a nested dependency to a
+      # different path than the npm 11 that wrote package-lock.json, so
+      # `npm ci` fails with "Missing: ignore@7.0.18 from lock file". Measured
+      # in a node:22 container: 10.9.9 fails, 11.21.3 succeeds on the same
+      # lock. publish.yml already pins npm; this is the same pin, so CI and the
+      # release run the same tool.
+      - name: Use the npm that wrote the lockfile
+        run: npm install -g npm@^11.5.1
       - run: npm ci
       - run: npm run build
       - name: n8n loads the node and its credential

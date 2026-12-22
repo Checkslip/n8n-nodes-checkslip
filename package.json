@@ -42,14 +42,15 @@
   "scripts": {
     "build": "tsup && node scripts/copy-icons.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint credentials nodes --ext .ts",
+    "lint": "eslint credentials nodes",
     "format": "prettier --write credentials nodes",
     "pretest": "npm run build",
     "test": "node --test test/*.test.mjs",
     "check:deps": "node scripts/check-no-runtime-deps.mjs",
     "prepublishOnly": "npm run build && npm run check:deps",
     "release": "n8n-node release",
-    "scan": "npm pack --silent >/dev/null && npx -y @n8n/scan-community-package \"./$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)\""
+    "scan": "npm pack --silent >/dev/null && npx -y @n8n/scan-community-package \"./$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)\"",
+    "lint:n8n": "n8n-node lint"
   },
   "peerDependencies": {
     "n8n-workflow": "*"
@@ -58,9 +59,8 @@
     "@checkslip/sdk": "^0.14.1",
     "@n8n/node-cli": "^1.6.5",
     "@types/node": "^22.20.8",
-    "@typescript-eslint/parser": "^8.18.0",
-    "eslint": "^8.57.0",
-    "eslint-plugin-n8n-nodes-base": "^1.16.3",
+    "eslint": "^9.29.0",
+    "n8n-nodes-checkslip-0.1.0": "npm:n8n-nodes-checkslip@0.1.0",
     "n8n-workflow": "^1.82.0",
     "prettier": "^3.4.2",
     "tsup": "^8.3.5",

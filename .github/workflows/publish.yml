@@ -187,6 +187,23 @@ jobs:
       - name: Test
         run: npm test
 
+      # n8n's own rules, against what is about to be published. An error here
+      # stops the release, which is the point: 0.1.0 went out with nine of them.
+      - name: Pack and scan with n8n's own rules
+        run: |
+          set -euo pipefail
+          npm pack --silent >/dev/null
+          tgz="$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)"
+          dir="$RUNNER_TEMP/scan-pkg"
+          mkdir -p "$dir"
+          # The scanner takes a DIRECTORY or a package name, never a tarball: given
+          # a .tgz it exits 1 with `is not a directory` before reading any code, so
+          # the gate would be red without having scanned anything.
+          tar -xzf "$tgz" -C "$dir" --strip-components=1
+          test -f "$dir/package.json"
+          test -d "$dir/dist" || { echo "::error::no dist/ in the package; nothing would be linted"; exit 1; }
+          npx -y @n8n/scan-community-package "$dir"
+
       - name: Release
         # Publishes to npm with a provenance attestation, which needs the
         # id-token: write permission above. Lint and build run as part of the

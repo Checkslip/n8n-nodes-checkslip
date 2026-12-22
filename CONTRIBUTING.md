@@ -43,6 +43,32 @@ This is why the node calls the API through `this.helpers.httpRequestWithAuthenti
 `@checkslip/sdk`. The SDK is correct for every other runtime and cannot be used here: with no runtime dependencies
 allowed it would have to be bundled, and then its own source is what n8n lints.
 
+## Wording the README cannot get wrong
+
+The README's opening line names the kinds of source: "the source that issued the slip (the bank or
+wallet it came from)". That parenthetical is deliberate and the rule that normally forbids naming
+kinds does not apply to it.
+
+Rule §7b forbids enumerating kinds in sentences that have to stay true for a long time, and allows it
+in exactly three places: the first definition, the meta title, and the H1. The opening line is the
+first definition, so it is where naming them is allowed, and without it nothing in the file tells a
+first-time reader who Checkslip is asking. Removing it once left exactly that gap.
+
+Two words that look interchangeable are not, and both come from the contract:
+
+- **issued** identifies who the source is. It is the predicate that answers "who are we asking?".
+- **holds** is what follows from that, and **returned** is what happened in one lookup, which is what
+  `FOUND` means. The outcome table uses "returned" and must keep it.
+
+"The source that holds the transfer" is circular for anyone who does not yet know what the source is,
+which is why the definition says "issued".
+
+**The condition that releases this:** on the day Checkslip accepts a third kind of slip, that
+parenthetical has to name that kind too. It is a list of what the API actually covers, so it goes
+stale silently rather than loudly.
+
+Ruling: checkslip/proofreader `h-mx6qdyjb54324b`, applied to this repo in `h-mxym64q16d5c92`.
+
 ## Pull requests
 
 - Add or update tests for any behaviour change. Tests run against a local mock server and never call the live API.
@@ -53,5 +79,5 @@ allowed it would have to be bundled, and then its own source is what n8n lints.
 ## Releasing
 
 See [RELEASING.md](RELEASING.md). In short: release-please opens a release PR, merging it tags the release, and
-that starts the publish workflow, which publishes to npm with provenance. Nothing is published from a laptop —
+that starts the publish workflow, which publishes to npm with provenance. Nothing is published from a laptop:
 n8n does not accept a verified node published that way.

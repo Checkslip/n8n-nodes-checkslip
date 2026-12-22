@@ -85,8 +85,9 @@ fields:
 | `request_id` | The request id to quote to support, or `null` |
 
 `code` is what to branch on: `INVALID_QR` means ask for another image, and a `402` means the account
-is out of credit. When `code`, `status` and `request_id` are all `null` the request never reached a
-response at all, which is how you tell a network problem or a timeout from an answer the API gave.
+is out of credit. When `code`, `status` and `request_id` are all `null`, no answer came from the API:
+the network failed, the request timed out, or the item had no image in the binary field you chose.
+`error` says which.
 
 ## Retries
 

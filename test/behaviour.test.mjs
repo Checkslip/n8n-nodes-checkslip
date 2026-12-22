@@ -154,6 +154,21 @@ test("continueOnFail reports error, code, status and request_id and keeps going"
 	assert.equal(json.request_id, "req_abc");
 });
 
+test("an item with no image fails before any request, with no code or status", async () => {
+	const s = await api([{ status: 200, body: FOUND }]);
+	const out = await run(
+		context({
+			baseUrl: s.baseUrl,
+			continueOnFail: true,
+			params: { operation: "lookupSlip", inputType: "image", binaryPropertyName: "data", clientReference: "" },
+		}),
+	);
+	const json = out[0][0].json;
+	assert.equal(s.seen.length, 0, "nothing was sent, so nothing can be charged");
+	assert.ok(json.error.length > 0);
+	assert.deepEqual([json.code, json.status, json.request_id], [null, null, null]);
+});
+
 test("a timeout is reported as a transport failure, with no code or status", async () => {
 	const s = await api([{ hang: true }]);
 	const out = await run(

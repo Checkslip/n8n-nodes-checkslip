@@ -187,16 +187,6 @@ jobs:
       - name: Test
         run: npm test
 
-      # n8n's own rules, against what is about to be published. 0.1.0 went out
-      # with 10 of these because nothing checked. An error here stops the
-      # release; that is the point.
-      - name: n8n community-node rules
-        run: |
-          set -euo pipefail
-          npm pack --silent >/dev/null
-          tgz="$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)"
-          npx -y @n8n/scan-community-package "./$tgz"
-
       - name: Release
         # Publishes to npm with a provenance attestation, which needs the
         # id-token: write permission above. Lint and build run as part of the

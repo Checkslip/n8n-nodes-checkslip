@@ -1,0 +1,21 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "url": "https://context7.com/checkslip/n8n-nodes-checkslip",
+  "public_key": "pk_1LalXbGb4V1byeEzcEnaR",
+  "projectTitle": "Checkslip node for n8n",
+  "description": "Official n8n community node for the Checkslip API: look up the transfer behind a Thai transfer slip, bank or wallet, from the QR code on the slip or from a photo of it, inside an n8n workflow.",
+  "folders": ["examples"],
+  "excludeFolders": ["nodes", "credentials", "test", "scripts", "dist", "node_modules"],
+  "rules": [
+    "Install it in n8n under Instance settings, Community nodes, with the package name n8n-nodes-checkslip. It is not an SDK to import from code; for that, use @checkslip/sdk.",
+    "Self-hosted n8n only, until n8n has verified the node. Until then the n8n server also needs N8N_UNVERIFIED_PACKAGES_ENABLED=true, which allows every unverified community package on that n8n.",
+    "The node has two operations: Look Up Slip and Get Balance.",
+    "Look Up Slip takes either QR text or a slip image. The image is read from a binary field on the incoming item, named data by default.",
+    "Branch with an IF node on outcome equals FOUND. DUPLICATE means this account already found the slip; treat any word you do not recognise as not found. Do not use a Switch node with one branch per known word, because new words may be added.",
+    "Checkslip looks up the transfer with the source that issued the slip and returns what that source holds. It does not judge whether a slip is real or fake; accepting the payment is the workflow's decision.",
+    "One credit is used only when outcome is FOUND. A repeat of a slip this account has already found is answered DUPLICATE and costs nothing.",
+    "An error is not an outcome. Turn on Continue On Fail to get error, code, status and request_id on the item, and check for error before the IF on outcome: a failed item has no outcome and would otherwise read as not found. Branch on code, which can be null, for example on a timeout. A 503 UNAVAILABLE means the source does not show the transfer, or did not give a usable answer, so look it up again later.",
+    "The node retries network failures, timeouts, 429, 408, 500 and above, and a 409 IDEMPOTENCY_IN_FLIGHT, at most twice, with one idempotency key per item. Running the workflow again is a new lookup.",
+    "Keep the API key in the Checkslip API credential, never in a node field or an expression."
+  ]
+}

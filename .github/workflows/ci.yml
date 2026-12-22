@@ -142,13 +142,22 @@ jobs:
           npm install --omit=dev "$RUNNER_TEMP/node-under-test.tgz" >/dev/null
           cd "$HOME"
           # n8n prints what it loaded at debug level. Fail unless it names this
-          # package with one node and one credential.
-          timeout 300 env N8N_LOG_LEVEL=debug N8N_DIAGNOSTICS_ENABLED=false \
-            npx --yes n8n@latest start > n8n.log 2>&1 || true
-          if grep -q 'Loaded all credentials and nodes from n8n-nodes-checkslip' n8n.log; then
-            grep -m1 'Loaded all credentials and nodes from n8n-nodes-checkslip' n8n.log
-          else
+          # package with one node and one credential. n8n keeps running for the
+          # next step, and the runner stops it when the job ends.
+          N8N_LOG_LEVEL=debug N8N_DIAGNOSTICS_ENABLED=false \
+            nohup npx --yes n8n@latest start > n8n.log 2>&1 &
+          for _ in $(seq 1 150); do
+            grep -q 'Loaded all credentials and nodes from n8n-nodes-checkslip' n8n.log && break
+            sleep 2
+          done
+          if ! grep -m1 'Loaded all credentials and nodes from n8n-nodes-checkslip' n8n.log; then
             echo "::error::n8n did not report loading n8n-nodes-checkslip"
             tail -40 n8n.log
             exit 1
           fi
+
+      # n8n picks the output for a failed item and rewrites its json after the
+      # node has returned, so the unit tests cannot see it.
+      - name: A failed lookup takes the output On Error asks for
+        timeout-minutes: 10
+        run: node test/n8n/on-error.mjs

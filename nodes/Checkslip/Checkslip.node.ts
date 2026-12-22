@@ -5,6 +5,7 @@ import {
 	type INodeType,
 	type INodeTypeDescription,
 	NodeConnectionTypes,
+	type NodeApiError,
 	NodeOperationError,
 } from 'n8n-workflow';
 import { checkslipRequest, extensionFor, failureOf, sniffImageType } from './transport';
@@ -227,6 +228,16 @@ export class Checkslip implements INodeType {
 						status: failure?.status ?? null,
 						request_id: failure?.requestId ?? null,
 					},
+					// With On Error set to "using error output", n8n sends an item to the
+					// Error branch when it has an `error` of its own, or when its json
+					// holds nothing but an error text. Ours holds more, so without this
+					// a failed lookup left through Success and read as not found. It is
+					// set for that mode only, because n8n then replaces the json with
+					// the error text, and a plain Continue must keep code, status and
+					// request_id. The text still starts with the status and the code.
+					...(this.getNode().onError === 'continueErrorOutput'
+						? { error: error as NodeApiError | NodeOperationError }
+						: {}),
 					pairedItem: { item: i },
 				});
 			}

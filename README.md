@@ -74,19 +74,31 @@ not, because an unrecognised word falls through.
 Problems with the request itself, such as a QR that holds no slip we can look up, arrive as errors
 rather than as an `outcome`.
 
-Turn on **Continue On Fail** to handle them as data instead. The failing item then carries four
-fields:
+By default (**On Error** set to **Stop Workflow**), the run stops at the first item that fails and shows
+the error.
+
+In the node's Settings, set **On Error** to **Continue** to handle them as data instead. The failing
+item then carries four fields:
 
 | Field | What it holds |
 | --- | --- |
-| `error` | The message, the same text the error itself carries |
+| `error` | The message, in English, the same text the error itself carries |
 | `code` | The API's error code, such as `INVALID_QR`, or `null` |
 | `status` | The HTTP status, or `null` |
 | `request_id` | The request id to quote to support, or `null` |
 
+A failed item has no `outcome`, so check for `error` before the IF on `outcome`. Otherwise a failed
+lookup looks like a transfer that was not found. This includes `UNAVAILABLE`, which is what you get
+when the bank or wallet does not show the transfer yet.
+
 `code` is what to branch on: `INVALID_QR` means ask for another image, and a `402` means the account
-is out of credit. When `code`, `status` and `request_id` are all `null` the request never reached a
-response at all, which is how you tell a network problem or a timeout from an answer the API gave.
+is out of credit. When `code`, `status` and `request_id` are all `null`, no answer came from the API:
+the network failed, the request timed out, or the item had no image in the binary field you chose.
+`error` says which.
+
+With **On Error** set to **Continue (using error output)**, the failing item leaves through the Error
+output, and of these four fields n8n may keep only `error`. When the API answered with an error code,
+that text starts with the status and the code, for example `422 INVALID_QR:`.
 
 ## Retries
 
@@ -135,6 +147,7 @@ dependency appears.
 
 ## Links
 
+- Guide to this node: https://checkslip.com/en/docs/n8n
 - Documentation: https://checkslip.com/en/docs
 - API reference: https://checkslip.com/en/docs/reference
 - Error codes: https://checkslip.com/en/docs/errors

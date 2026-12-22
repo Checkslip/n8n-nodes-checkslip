@@ -24,6 +24,8 @@ import {
 	sleep,
 } from 'n8n-workflow';
 
+import { errorText, NO_ANSWER } from './errors';
+
 /** Copied from the SDK's DEFAULT_TIMEOUT_MS. */
 const TIMEOUT_MS = 30_000;
 /** Copied from the SDK's DEFAULT_MAX_RETRIES: 2 retries, so 3 attempts at most. */
@@ -36,12 +38,13 @@ const MAX_DELAY_MS = 8_000;
 const CREDENTIAL = 'checkslipApi';
 
 export interface ApiFailure {
-	/** The SDK's message format, reproduced exactly. */
+	/** `status[ CODE]: sentence`, always in English. */
 	message: string;
+	/** What to do about it, in English. n8n shows it under the message. */
+	description: string;
 	status: number | undefined;
 	code: string | undefined;
 	requestId: string | undefined;
-	problem: JsonObject | undefined;
 	/** True when the request never reached a response: network failure or timeout. */
 	transport: boolean;
 }
@@ -68,16 +71,20 @@ export function failureOf(error: unknown): ApiFailure | undefined {
 }
 
 /**
- * Builds the NodeApiError for a failure, with the SDK's message preserved
- * byte for byte so a workflow that matches on the text keeps working.
+ * Builds the NodeApiError for a failure.
+ *
+ * The API's own body is not passed on. n8n keeps whatever it is given on the
+ * error, and falls back to its `detail` for the description, and that text is
+ * in Thai. See errors.ts.
  */
 function apiError(
 	context: IExecuteFunctions,
 	failure: ApiFailure,
 	itemIndex: number | undefined,
 ): NodeApiError {
-	const error = new NodeApiError(context.getNode(), (failure.problem ?? {}) as JsonObject, {
+	const error = new NodeApiError(context.getNode(), {} as JsonObject, {
 		message: failure.message,
+		description: failure.description,
 		...(itemIndex === undefined ? {} : { itemIndex }),
 		...(failure.status === undefined ? {} : { httpCode: String(failure.status) }),
 	});
@@ -150,28 +157,26 @@ function headerValue(headers: unknown, name: string): string | undefined {
 }
 
 /**
- * Builds the SDK's error message for a response, byte for byte:
- * `status[ CODE][: detail]`, where detail falls back to the problem title,
- * then the first 200 characters of the body, then the status text.
+ * Describes a response that is not a success. Only `code` is read from the
+ * body, and only when it looks like one, so nothing the API or a proxy worded
+ * reaches the user.
  */
-function failureFromResponse(status: number, statusText: string, raw: string, headers: unknown): ApiFailure {
-	let problem: JsonObject | undefined;
+function failureFromResponse(status: number, raw: string, headers: unknown): ApiFailure {
+	let code: string | undefined;
 	try {
-		const parsed: unknown = raw === '' ? undefined : JSON.parse(raw);
-		if (parsed !== null && typeof parsed === 'object') problem = parsed as JsonObject;
+		const parsed = JSON.parse(raw) as { code?: unknown } | null;
+		if (typeof parsed?.code === 'string' && /^[A-Z][A-Z0-9_]*$/.test(parsed.code)) code = parsed.code;
 	} catch {
-		// Not JSON. The text still carries the message, as in the SDK.
+		// Not JSON, for example a proxy's HTML page. The status still says something.
 	}
-	const code = typeof problem?.code === 'string' ? problem.code : undefined;
-	const detail = typeof problem?.detail === 'string' ? problem.detail : undefined;
-	const title = typeof problem?.title === 'string' ? problem.title : undefined;
-	const summary = detail ?? title ?? (raw.slice(0, 200) || statusText);
+	const requestId = headerValue(headers, 'x-request-id');
+	const text = errorText(code, requestId);
 	return {
-		message: `${status}${code ? ` ${code}` : ''}${summary ? `: ${summary}` : ''}`,
+		message: `${status}${code ? ` ${code}` : ''}: ${text.message}`,
+		description: text.description,
 		status,
 		code,
-		requestId: headerValue(headers, 'x-request-id'),
-		problem,
+		requestId,
 		transport: false,
 	};
 }
@@ -273,10 +278,10 @@ export async function checkslipRequest(
 				message: timedOut
 					? `Request timed out after ${TIMEOUT_MS} ms.`
 					: `Request to ${req.method} ${req.path} failed: ${cause}`,
+				description: NO_ANSWER,
 				status: undefined,
 				code: undefined,
 				requestId: undefined,
-				problem: undefined,
 				transport: true,
 			};
 			if (attempt < MAX_RETRIES) {
@@ -298,16 +303,16 @@ export async function checkslipRequest(
 				// as an API problem instead, so the item carries a usable message.
 				throw apiError(context, {
 					message: `${status}: the API returned a body that is not JSON`,
+					description: errorText(undefined, headerValue(response.headers, 'x-request-id')).description,
 					status,
 					code: undefined,
 					requestId: headerValue(response.headers, 'x-request-id'),
-					problem: undefined,
 					transport: false,
 				}, req.itemIndex);
 			}
 		}
 
-		const failure = failureFromResponse(status, response.statusMessage ?? '', raw, response.headers);
+		const failure = failureFromResponse(status, raw, response.headers);
 		const delay = retryDelay(failure, headerValue(response.headers, 'retry-after'), attempt);
 		if (delay !== undefined) {
 			await sleep(delay);

@@ -6,44 +6,6 @@ should be created.** n8n requires community nodes to be published from a GitHub
 Action with provenance, so a release made from anyone's laptop cannot be
 verified.
 
-## The 0.1.0 tag is not on this branch, and release-please is told where to start
-
-`release-please-config.json` sets `"last-release-sha"` to `946811f721070d39f0dbfa86aedd04db82241217`,
-**at the top level of the file, beside `packages`, not inside the `"."` entry.** Release-please's config schema
-puts it there, and a copy inside the package entry is accepted by the JSON schema and then ignored: the changelog
-comes out unchanged and nothing warns. No other Checkslip repo needs the line at all.
-
-The author history of `main` was rewritten on 22 Dec 2026, deliberately, and tag `0.1.0` was deliberately **not**
-moved with it. So the tag still points at `1e8d88d02`, which is not an ancestor of `main`: the commit it names was
-replaced by `946811f72`, whose tree is byte-identical to it.
-
-That leaves release-please with no boundary it can walk back to. Asked for the changes since `0.1.0` it found no
-such commit on the branch and treated the entire history as unreleased, so the 0.2.0 changelog listed
-`3d7d07b`, the feature that shipped *in* 0.1.0.
-
-`last-release-sha` names the boundary directly, which fixes it without moving the tag.
-
-### Take the line out once 0.2.0 is published
-
-`last-release-sha` is a one-off. Release-please's own manifest documentation says to remove or change it once a
-good release pull request has been merged, and leaving it in pins the boundary at 0.1.0 for good: the 0.3.0
-changelog would list 0.2.0's changes a second time.
-
-So, as the first task after 0.2.0 reaches npm, open a pull request that deletes the `"last-release-sha"` line from
-`release-please-config.json` and this section from this file. Nothing replaces it. Tag `0.2.0` is cut from `main`
-by release-please, so it is a real ancestor and release-please finds it by itself, which is the case for every
-release from 0.2.0 onward. Only `0.1.0`, tagged by hand before the rewrite, was ever off-branch.
-
-**Check this line after any further history rewrite.** It is a raw sha: a rewrite replaces the commit and leaves
-the line pointing at nothing, and the symptom is a changelog that quietly grows the whole history back. Find the
-replacement by tree:
-
-```sh
-git rev-list main | while read -r c; do
-  [ "$(git rev-parse "$c^{tree}")" = "$(git rev-parse 0.1.0^{tree})" ] && echo "$c"
-done
-```
-
 ## Tags here carry no `v`, and the four SDKs' do
 
 `release-please-config.json` sets `"include-v-in-tag": false`. The four SDKs leave it at its default, so they tag

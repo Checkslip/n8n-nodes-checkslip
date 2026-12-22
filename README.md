@@ -19,8 +19,7 @@ packages. Set this on the n8n server and restart it:
 N8N_UNVERIFIED_PACKAGES_ENABLED=true
 ```
 
-Without it the install fails with `Package n8n-nodes-checkslip is not vetted for installation`. Once
-the node is verified this variable is no longer needed, and this section will say so.
+Without it the install fails with `Package n8n-nodes-checkslip is not vetted for installation`. Once the node is verified, it installs without this variable.
 
 ## Quick start
 
@@ -33,8 +32,8 @@ branches on the outcome. Import it, open the Checkslip node, pick your credentia
 
 Send either the QR text or an image:
 
-- **QR Text** — the text read from the QR code printed on the slip.
-- **Slip Image** — a picture of the slip, read from a binary field on the incoming item
+- **QR Text**: the text read from the QR code printed on the slip.
+- **Slip Image**: a picture of the slip, read from a binary field on the incoming item
   (`data` by default), so it chains straight onto an HTTP Request, Telegram or Gmail node.
 
 **Your Reference** is optional and comes back on the result and in webhooks, which makes it the
@@ -62,7 +61,7 @@ One credit is used only when `outcome` is `FOUND`.
 
 `outcome` is an open set, so write the workflow to survive a word it has never seen. New words
 may be added. Treat `FOUND` as the only word that means the transfer was returned, and every other
-word — including one your workflow does not recognise — as not found. An IF node comparing
+word, including one your workflow does not recognise, as not found. An IF node comparing
 `outcome` *equals* `FOUND` does this correctly; a Switch node with one branch per known word does
 not, because an unrecognised word falls through.
 
@@ -110,10 +109,10 @@ Requests time out after 30 seconds.
 
 The node needs one credential, **Checkslip API**:
 
-- **API Key** — the key for your Checkslip account, sent as `Authorization: Bearer csk_…`.
-- **Base URL** — leave this as `https://api.checkslip.com` unless Checkslip gave you another host.
+- **API Key**: the key for your Checkslip account, sent as `Authorization: Bearer csk_…`.
+- **Base URL**: leave this as `https://api.checkslip.com` unless Checkslip gave you another host.
 
-**Look Up Slip** needs a key that can look up slips. **Get Balance** additionally needs
+**Look Up Slip** needs a key that can look up slips. **Get Balance** also needs
 `credit:read` or `billing:read`; a key without either answers `403` on that operation and on the
 credential test.
 

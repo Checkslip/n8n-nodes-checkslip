@@ -49,7 +49,7 @@
     "check:deps": "node scripts/check-no-runtime-deps.mjs",
     "prepublishOnly": "npm run build && npm run check:deps",
     "release": "n8n-node release",
-    "scan": "n8n-node lint --fix=false || npx -y @n8n/scan-community-package ."
+    "scan": "npm pack --silent >/dev/null && npx -y @n8n/scan-community-package \"./$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)\""
   },
   "peerDependencies": {
     "n8n-workflow": "*"

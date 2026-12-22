@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Callable so the release job can run the full suite against its own release
+  # branch: a pull request opened with GITHUB_TOKEN does not raise events, so
+  # it would otherwise get no checks at all.
+  workflow_call:
+    inputs:
+      ref:
+        description: The ref to check out. Defaults to the triggering ref.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  # github.workflow differs when this workflow is called by another one, which
+  # keeps a called run from cancelling the push-triggered run on the same ref.
+  group: ci-${{ github.workflow }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, typecheck, build, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # Pinned, not lts/*: a new LTS must not change a release build under
+          # us. A floating devDependency turned sdk-php's CI red on 22 Dec 2026
+          # on a tree that had passed hours earlier; same class of surprise.
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: No runtime dependencies
+        run: npm run check:deps
+      - run: npm test
+
+  # n8n's own rules, run against the built output. A verified community node is
+  # rejected for any of these, and 0.1.0 shipped with 10 of them because this
+  # check did not exist yet: nine from the bundled SDK's restricted globals and
+  # one missing author email.
+  scan:
+    name: n8n community-node rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - name: Scan the packed tarball with n8n's rules
+        run: |
+          set -euo pipefail
+          npm pack --silent >/dev/null
+          tgz="$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)"
+          echo "scanning $tgz"
+          npx -y @n8n/scan-community-package "./$tgz"
+
+  # The node has to load in a real n8n, not only compile. Installing into
+  # ~/.n8n/nodes is how n8n loads a community node from disk; it deliberately
+  # does NOT exercise the UI installer, which refuses an unvetted package
+  # unless N8N_UNVERIFIED_PACKAGES_ENABLED is set.
+  loads-in-n8n:
+    name: Loads in n8n
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - name: n8n loads the node and its credential
+        run: |
+          set -euo pipefail
+          npm pack --silent >/dev/null
+          tgz="$(pwd)/$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)"
+          mkdir -p "$HOME/.n8n/nodes" && cd "$HOME/.n8n/nodes"
+          npm init -y >/dev/null
+          npm install --omit=dev "$tgz" >/dev/null
+          cd "$HOME"
+          # n8n prints what it loaded at debug level. Fail unless it names this
+          # package with one node and one credential.
+          timeout 240 env N8N_LOG_LEVEL=debug N8N_DIAGNOSTICS_ENABLED=false \
+            npx --yes n8n@latest start > n8n.log 2>&1 || true
+          if grep -q 'Loaded all credentials and nodes from n8n-nodes-checkslip' n8n.log; then
+            grep -m1 'Loaded all credentials and nodes from n8n-nodes-checkslip' n8n.log
+          else
+            echo "::error::n8n did not report loading n8n-nodes-checkslip"
+            tail -40 n8n.log
+            exit 1
+          fi

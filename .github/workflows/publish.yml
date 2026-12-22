@@ -105,6 +105,12 @@ on:
       # Matches 0.1.0, 1.2.3, 2.0.0-rc.1, etc.
       # See "TAG CONVENTION" above if you prefer tags with a "v" prefix.
       - '*.*.*'
+  # release-please.yml starts this run with `gh workflow run publish.yml --ref
+  # <tag>`. It cannot call this file with `uses:`, because npm matches the
+  # trusted publisher against the workflow that STARTED the run: a called
+  # workflow would present release-please.yml, and our publisher is saved for
+  # publish.yml. workflow_dispatch is the one event GITHUB_TOKEN still raises.
+  workflow_dispatch:
 
 jobs:
   publish:
@@ -157,8 +163,39 @@ jobs:
       # part of it, so an untested tarball would otherwise go to npm. pm's
       # instruction (h-mxyhbfq7ce6bd3). `pretest` builds first, so this also
       # proves the build before the release step repeats it.
+      # A dispatch can name any ref. Publishing from a branch would put a
+      # release on npm that no tag points at, and provenance would record a
+      # commit nobody can find by version. So: the ref must be a tag, and that
+      # tag must equal the version in package.json.
+      - name: The ref must be a tag matching package.json
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          if [ "$REF_TYPE" != "tag" ]; then
+            echo "::error::ref_type is '$REF_TYPE', not 'tag'. This workflow publishes tags only."
+            exit 1
+          fi
+          if [ "$REF_NAME" != "$version" ]; then
+            echo "::error::tag '$REF_NAME' does not equal package.json version '$version'."
+            exit 1
+          fi
+          echo "tag $REF_NAME matches package.json $version"
+
       - name: Test
         run: npm test
+
+      # n8n's own rules, against what is about to be published. 0.1.0 went out
+      # with 10 of these because nothing checked. An error here stops the
+      # release; that is the point.
+      - name: n8n community-node rules
+        run: |
+          set -euo pipefail
+          npm pack --silent >/dev/null
+          tgz="$(ls -1 n8n-nodes-checkslip-*.tgz | head -1)"
+          npx -y @n8n/scan-community-package "./$tgz"
 
       - name: Release
         # Publishes to npm with a provenance attestation, which needs the

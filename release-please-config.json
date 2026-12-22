@@ -7,6 +7,7 @@
       "changelog-path": "CHANGELOG.md",
       "include-component-in-tag": false,
       "include-v-in-tag": false,
+      "last-release-sha": "946811f721070d39f0dbfa86aedd04db82241217",
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": false
     }

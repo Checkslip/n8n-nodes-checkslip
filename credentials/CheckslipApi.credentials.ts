@@ -55,8 +55,8 @@ export class CheckslipApi implements ICredentialType {
 
 	// The question is whether the key works, whatever it is allowed to do. This
 	// path needs no permission, but the API checks any key it is sent before it
-	// looks at the path: a working key gets 200, a bad one 401, and a suspended
-	// account 403. It uses no credit. The balance path was wrong here, because a
+	// looks at the path: a working key gets 200, a bad one 401, and the key of
+	// a suspended account 403. It uses no credit. The balance path was wrong here, because a
 	// key that can only look up slips answers 403 there and showed red.
 	//
 	// With no key at all this path also answers 200, so the Authorization header
@@ -69,16 +69,18 @@ export class CheckslipApi implements ICredentialType {
 			method: 'GET',
 		},
 		// n8n shows the bare status text for an error without a rule, which is
-		// enough for a 401. A 429 has two causes that this rule cannot tell apart:
-		// a bad key from an address that already sent several, or a good key over
-		// its rate limit. The message has to be true for both.
+		// enough for a 401. A rule sees only the status, not the body, so each
+		// message has to be true for every cause of that status:
+		// - 403: a suspended account, or Cloudflare or a proxy on the way.
+		// - 429: a bad key from an address that already sent several, or a good key
+		//   over its rate limit.
 		rules: [
 			{
 				type: 'responseCode',
 				properties: {
 					value: 403,
 					message:
-						'This account is suspended. Message the Checkslip team on LINE at @201rehgf and tell us the email you sign in with.',
+						'This request was refused. Your Checkslip account may be suspended, or something between n8n and Checkslip, such as a company proxy, may have blocked the request. Message the Checkslip team on LINE at @201rehgf and tell us the email you sign in with.',
 				},
 			},
 			{

@@ -108,7 +108,7 @@ test("the credential test asks a path that needs no permission, and always sends
 	assert.equal(credential.test.request.method, "GET");
 	assert.equal(credential.test.request.ignoreHttpStatusErrors, undefined);
 	const rules = Object.fromEntries(credential.test.rules.map((r) => [r.properties.value, r.properties.message]));
-	assert.match(rules[403], /suspended/);
+	assert.match(rules[403], /may be suspended, or something between/, "a proxy or Cloudflare answers 403 too");
 	assert.match(rules[429], /try again later/, "a 429 has two causes, so the message blames neither");
 	assert.match(credential.authenticate.properties.headers.Authorization, /^=Bearer \{\{/);
 });

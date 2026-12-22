@@ -64,6 +64,7 @@ export class Checkslip implements INodeType {
 				name: 'inputType',
 				type: 'options',
 				default: 'qr',
+				required: true,
 				displayOptions: { show: { operation: ['lookupSlip'] } },
 				options: [
 					{

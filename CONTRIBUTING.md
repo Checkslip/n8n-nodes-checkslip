@@ -50,7 +50,9 @@ wallet it came from)". That parenthetical is deliberate and the rule that normal
 kinds does not apply to it.
 
 Rule §7b forbids enumerating kinds in sentences that have to stay true for a long time, and allows it
-in exactly three places: the first definition, the meta title, and the H1. The opening line is the
+in two categories: the first definition, and search terms, of which a meta title and an H1 are the
+usual examples. The categories are what to go by, not those two examples: this repo has neither, but
+anyone carrying this note over to a web page would otherwise read the exception too narrowly. The opening line is the
 first definition, so it is where naming them is allowed, and without it nothing in the file tells a
 first-time reader who Checkslip is asking. Removing it once left exactly that gap.
 

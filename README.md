@@ -102,9 +102,9 @@ comes back on the first answer rather than after three.
 A `Retry-After` header is waited out instead of the backoff. Longer than 60 seconds it is not waited
 at all and the failure is reported, so a workflow is never held for minutes.
 
-A slip lookup carries an `Idempotency-Key`, generated once per node run and reused by every retry, so
-a retried lookup is charged once and not twice. Each run of the node generates a new key, which means
-re-running a workflow over the same slip is a second lookup. A repeat of a slip already found is
+A slip lookup carries an `Idempotency-Key`, generated once per item and reused by every retry of that
+item, so a retried lookup is charged once. A node handling ten items makes ten lookups under ten keys.
+Running the workflow again generates new keys, so that is a second lookup of each slip. A repeat of a slip this account has already found is
 answered `DUPLICATE` and costs nothing.
 
 Requests time out after 30 seconds.

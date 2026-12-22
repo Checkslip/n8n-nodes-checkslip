@@ -10,12 +10,16 @@ export class CheckslipApi implements ICredentialType {
 
 	displayName = 'Checkslip API';
 
-	// The lint rule behind this exception expects a slug into n8n's own docs,
-	// which is right for a built-in node. A community node has no page there, so
-	// the field holds the real documentation URL and n8n renders it as the Docs
-	// link in the credential dialog. Its autofix rewrites the URL to
-	// `httpsCheckslipComEnDocs`, which would ship a dead link.
-	// eslint-disable-next-line n8n-nodes-base/cred-class-field-documentation-url-miscased
+	// n8n's icon-validation and cred-class-field-icon-missing rules both require
+	// this; without it the credential shows a generic placeholder in the list.
+	// Byte copies of the official brand marks, the same two files the node uses.
+	icon = { light: 'file:checkslip.png', dark: 'file:checkslip.dark.png' } as const;
+
+	// A real URL, not a slug into n8n's own docs: a community node has no page
+	// there, and n8n renders this as the Docs link in the credential dialog. The
+	// n8n-nodes-base rule that wanted a slug is off in @n8n/node-cli's config, so
+	// the disable directive this used to carry is gone; its autofix would have
+	// rewritten the URL to `httpsCheckslipComEnDocs` and shipped a dead link.
 	documentationUrl = 'https://checkslip.com/en/docs';
 
 	properties: INodeProperties[] = [

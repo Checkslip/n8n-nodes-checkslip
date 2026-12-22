@@ -106,7 +106,7 @@ test("402 is not retried and reports the API's own message", async () => {
 	assert.equal(s.seen.length, 1, "402 means stop, not retry: a retry would risk a second charge");
 });
 
-test("429 is retried, and one node run still causes one charge", async () => {
+test("429 is retried under the same key, so one item is charged once", async () => {
 	const s = await api([
 		{ status: 429, retryAfter: 0, body: { title: "Too Many Requests" } },
 		{ status: 200, body: FOUND },

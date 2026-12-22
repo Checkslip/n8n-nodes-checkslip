@@ -229,8 +229,10 @@ export async function checkslipRequest(
 	context: IExecuteFunctions,
 	req: CheckslipRequest,
 ): Promise<unknown> {
-	// Generated once, outside the attempt loop, exactly as the SDK does. A key
-	// regenerated per attempt would let a retried lookup be charged twice.
+	// Generated once per call to this function, which is once per item, and so
+	// outside the attempt loop: exactly as the SDK does. A key regenerated per
+	// attempt would let a retried lookup be charged twice. Ten items means ten
+	// keys, which is right: they are ten different lookups.
 	const idempotencyKey = req.idempotency ? randomUUID() : undefined;
 
 	for (let attempt = 0; ; attempt++) {

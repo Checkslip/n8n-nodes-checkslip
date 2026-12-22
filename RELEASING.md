@@ -6,6 +6,25 @@ should be created.** n8n requires community nodes to be published from a GitHub
 Action with provenance, so a release made from anyone's laptop cannot be
 verified.
 
+## Tags here carry no `v`, and the four SDKs' do
+
+`release-please-config.json` sets `"include-v-in-tag": false`. The four SDKs leave it at its default, so they tag
+`v0.14.2` and this repo tags `0.2.0`.
+
+This is a real difference and it is forced by two things that were already true before release-please arrived:
+
+1. `publish.yml` triggers on `tags: ['*.*.*']` and refuses any ref whose name is not exactly the version in
+   `package.json`. `v0.2.0` is not `0.2.0`, so a `v`-prefixed tag is refused and nothing publishes.
+2. The first release was tagged `0.1.0`, by hand, before any of this existed. Changing the scheme now would leave
+   one release under each, and release-please would stop seeing `0.1.0` as the previous release.
+
+Left at the default it did exactly that: the release pull request for 0.2.0 compared `v0.1.0...v0.2.0`, found no
+tag of that name, and so listed the whole history as new, including the commit that shipped in 0.1.0.
+
+**If the `v` is ever wanted here**, the existing `0.1.0` tag has to be re-pointed as `v0.1.0` first, and
+`publish.yml`'s guard has to compare against the version with the prefix stripped. Neither is worth doing to match
+a cosmetic difference.
+
 ## The first publish is different, and why
 
 Trusted publishing cannot create a package. npm's `npm trust` docs, under

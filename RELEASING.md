@@ -87,13 +87,34 @@ up only as a failed publish.
 
 ## Release
 
+A tag matching `*.*.*` on this repository triggers
+`.github/workflows/publish.yml`, which is the only thing that publishes. The
+workflow refuses to run if an `NPM_TOKEN` secret has appeared, because a stored
+token silently overrides OIDC and takes provenance with it.
+
+**The first release does not use `npm run release`.** Read from
+`@n8n/node-cli`'s `commands/release.js`: outside GitHub Actions that command
+runs `release-it` with `--git.tag --git.push`, which **bumps the version**.
+`package.json` already says `0.1.0`, so bumping would skip it and publish
+`0.1.1`. Tag the commit as it stands instead:
+
 ```sh
-npm run release        # bumps, changelogs, commits, tags, pushes
+git switch main && git pull --ff-only
+git status --porcelain           # must be empty
+node -p "require('./package.json').version"   # must print 0.1.0
+git tag 0.1.0 && git push origin 0.1.0
 ```
 
-The tag push triggers `.github/workflows/publish.yml`. It refuses to run if an
-`NPM_TOKEN` secret has appeared, because a stored token silently overrides OIDC
-and takes provenance with it.
+**Later releases** can use the bumping path, which also writes the changelog and
+opens a GitHub release:
+
+```sh
+npm run release        # release-it: bump, changelog, commit, tag, push
+```
+
+It requires a clean working directory on `main` with an upstream and at least
+one new commit, and it does **not** publish to npm by itself
+(`--npm.publish=false`) — the tag it pushes is what makes CI publish.
 
 ## Afterwards: clear the throwaway
 

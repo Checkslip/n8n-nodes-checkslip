@@ -151,6 +151,15 @@ jobs:
           fi
           echo "No NPM_TOKEN secret, as intended: npm will use the OIDC token (trusted publishing)." 
 
+      # `n8n-node release` runs ONLY lint, build and publish on its CI path —
+      # read from @n8n/node-cli's commands/release.js, where the GITHUB_ACTIONS
+      # branch calls `run lint`, `run build`, then `npm publish`. Tests are not
+      # part of it, so an untested tarball would otherwise go to npm. pm's
+      # instruction (h-mxyhbfq7ce6bd3). `pretest` builds first, so this also
+      # proves the build before the release step repeats it.
+      - name: Test
+        run: npm test
+
       - name: Release
         # Publishes to npm with a provenance attestation, which needs the
         # id-token: write permission above. Lint and build run as part of the

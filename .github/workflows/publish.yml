@@ -16,22 +16,27 @@
 #     sdk-php's CI red on a tree that had passed hours earlier; same class.
 #   - top-level `permissions: contents: read`, so any job added later starts
 #     with no write scope rather than inheriting the default
-#   - the NPM_TOKEN line written as an explicit `if`, so the OIDC path cannot
-#     depend on how `set -e` treats a failed `&&` list
+#   - the NPM_TOKEN path removed entirely: this workflow publishes by OIDC
+#     trusted publishing only, and fails loudly if a token secret ever appears
 #
-# ─── WHICH CREDENTIAL, AND WHY THE FIRST ONE IS DIFFERENT ─────────────────────
+# ─── NO TOKEN EXISTS, AND NONE SHOULD ─────────────────────────────────────────
 #
-# Trusted publishing (Option A) CANNOT make the FIRST publish of a package
-# that does not exist yet. npm's `npm trust` docs say so under Prerequisites:
-# "Package must exist: The package you're configuring must already exist on
-# the npm registry." npm/cli issue 8544, which asks for initial publish over
-# OIDC, is still open; a maintainer wrote that first publish was left out of
-# the MVP. So the order is:
-#   1. first release only: NPM_TOKEN in repo secrets (Option B)
-#   2. then add the trusted publisher on npmjs.com for this workflow
-#   3. then delete NPM_TOKEN — the `if` below falls through to OIDC
-# A new trusted publisher expires if its first successful publish does not
-# happen within 2 days, so add it shortly before a release, not long before.
+# This workflow authenticates by OIDC trusted publishing only. No NPM_TOKEN
+# secret is set on this repository and nothing here reads one (pm's call,
+# h-mxygxx3sf57d4e). npm is removing direct publishing with a granular token
+# in January 2027 in any case.
+#
+# The chicken-and-egg this had to solve: trusted publishing cannot make the
+# FIRST publish of a package that does not exist. npm's `npm trust` docs, under
+# Prerequisites: "Package must exist: The package you're configuring must
+# already exist on the npm registry." npm/cli issue 8544 asks for initial
+# publish over OIDC and is still open.
+#
+# It was solved without any token, by staged publishing: a throwaway 0.0.1 is
+# staged from a bare directory, which creates the name as a public
+# `0.0.0-stage` placeholder, and that staged version is then rejected. No part
+# of this package is ever published from a developer machine, so 0.1.0 goes out
+# from this workflow with provenance and stays eligible for n8n verification.
 #
 # ─── PREREQUISITES ─────────────────────────────────────────────────────────────
 #
@@ -43,27 +48,34 @@
 #
 # To upgrade, add @n8n/node-cli@latest as a dev dependency using your package manager.
 #
-# ─── ONE-TIME SETUP ────────────────────────────────────────────────────────────
+# ─── ONE-TIME SETUP, RECORDED SO IT CAN BE REDONE ─────────────────────────────
 #
-# Option A — OIDC Trusted Publishing (recommended, no long-lived secrets):
-#   1. Log in to npmjs.com and open your package's settings.
+# On npmjs.com, as the account that owns the @checkslip scope (m4h45amu7x):
+#   1. Open this package's settings.
 #   2. Under "Publish access" → "Trusted Publishers", click "Add a publisher".
-#   3. Select GitHub Actions and fill in:
-#        Repository owner: <your-github-username-or-org>
-#        Repository name:  <your-repo-name>
+#   3. Select GitHub Actions and fill in exactly:
+#        Repository owner: Checkslip
+#        Repository name:  n8n-nodes-checkslip
 #        Workflow name:    publish.yml
-#        Environment:      (leave blank unless you use GitHub Environments)
-#   4. Leave the NPM_TOKEN secret unset in this repository. GitHub's OIDC
-#      token is used instead — no secret ever touches your repo settings.
+#        Environment:      (leave blank — this workflow uses no environment)
+#   4. Allow `npm publish`, not only `npm stage publish`. A NEW trusted
+#      publisher configuration permits staging ONLY by default, and the Release
+#      step below runs `npm publish` by way of `n8n-node release`, so a
+#      stage-only configuration fails the release. On the CLI this is
+#      `npm trust github ... --allow-publish`.
+#   5. Leave NPM_TOKEN unset. It must stay unset: the guard step below fails
+#      the run if that secret exists.
 #
-# Option B — npm Automation Token (fallback):
-#   1. On npmjs.com: Access Tokens → Generate New Token → Granular Access Token.
-#      Scope it to this package with "Read and write" publish permission.
-#   2. In GitHub: Settings → Secrets and variables → Actions → New secret.
-#      Name it NPM_TOKEN and paste the token value.
+# Two timing traps, both from npm's docs:
+#   - a new configuration expires unless its first successful publish happens
+#     within 2 days, so add it shortly before pushing the tag, not in advance
+#   - npm does not validate the configuration when you save it, so a typo in
+#     owner / repo / workflow surfaces only as a failed publish
 #
-# Both options work with --provenance. Provenance is signed by GitHub's OIDC
-# infrastructure regardless of how npm authentication is handled.
+# `repository.url` in package.json must match this GitHub repository exactly;
+# it is git+https://github.com/Checkslip/n8n-nodes-checkslip.git, which matches.
+# Provenance is attached only for a public package from a public repository
+# published through trusted publishing. Both hold here.
 #
 # ─── TAG CONVENTION ────────────────────────────────────────────────────────────
 #
@@ -124,31 +136,24 @@ jobs:
       - name: Install dependencies
         run: 'npm ci'
 
-      # Say out loud which credential path this run takes. Nothing secret is
-      # printed: only whether the secret is set.
-      - name: What will npm authenticate with?
+      # A stored token silently takes precedence over OIDC, so a token added
+      # later would publish this package by a credential it is not supposed to
+      # have, and quietly drop provenance with it. Fail instead of publishing.
+      # Nothing secret is printed: only whether the secret exists.
+      - name: Refuse to publish if a token has been added
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           npm --version
           if [ -n "${NPM_TOKEN}" ]; then
-            echo "::notice::NPM_TOKEN is set, so npm authenticates with it. After the trusted publisher is configured, delete this secret so later runs use OIDC."
-          else
-            echo "NPM_TOKEN is not set, so npm uses the OIDC token (trusted publishing)."
+            echo "::error::An NPM_TOKEN secret exists on this repository. This package is published by OIDC trusted publishing only; a token overrides that path. Delete the secret, or change this workflow deliberately."
+            exit 1
           fi
+          echo "No NPM_TOKEN secret, as intended: npm will use the OIDC token (trusted publishing)." 
 
       - name: Release
-        # Publishes to npm with a provenance attestation (requires id-token: write above).
-        # Lint and build run automatically as part of the release process.
-        #
-        # Option A (OIDC): leave NPM_TOKEN unset — the token step is skipped and
-        #   npm uses the OIDC exchange instead.
-        # Option B (token): set NPM_TOKEN in repo secrets — it is written to
-        #   .npmrc here before publishing.
-        run: |
-          if [ -n "${NPM_TOKEN}" ]; then
-            npm config set //registry.npmjs.org/:_authToken "${NPM_TOKEN}"
-          fi
-          npm run release
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # Publishes to npm with a provenance attestation, which needs the
+        # id-token: write permission above. Lint and build run as part of the
+        # release. npm exchanges the OIDC token minted by this job for publish
+        # rights: no credential is read, written or stored anywhere.
+        run: npm run release

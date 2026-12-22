@@ -8,8 +8,10 @@ verified.
 
 ## The 0.1.0 tag is not on this branch, and release-please is told where to start
 
-`release-please-config.json` sets `"last-release-sha"` to `946811f721070d39f0dbfa86aedd04db82241217`.
-No other Checkslip repo needs that line.
+`release-please-config.json` sets `"last-release-sha"` to `946811f721070d39f0dbfa86aedd04db82241217`,
+**at the top level of the file, beside `packages`, not inside the `"."` entry.** Release-please's config schema
+puts it there, and a copy inside the package entry is accepted by the JSON schema and then ignored: the changelog
+comes out unchanged and nothing warns. No other Checkslip repo needs the line at all.
 
 The author history of `main` was rewritten on 22 Dec 2026, deliberately, and tag `0.1.0` was deliberately **not**
 moved with it. So the tag still points at `1e8d88d02`, which is not an ancestor of `main`: the commit it names was

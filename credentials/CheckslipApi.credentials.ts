@@ -31,7 +31,7 @@ export class CheckslipApi implements ICredentialType {
 			default: '',
 			required: true,
 			description:
-				'The API key for your Checkslip account. "Get Balance" additionally needs a key with the credit:read or billing:read scope; a key that can only look up slips answers 403 on that operation.',
+				'The API key for your Checkslip account. "Get Balance" needs a key with the credit:read or billing:read scope; a key that can only look up slips answers 403 on that operation.',
 		},
 		{
 			displayName: 'Base URL',
@@ -53,15 +53,44 @@ export class CheckslipApi implements ICredentialType {
 		},
 	};
 
-	// Reads the balance, the cheapest authenticated call that uses no credit.
-	// A key without credit:read or billing:read returns 403 here, which is the
-	// same answer the Get Balance operation would give, so the test tells the
-	// user something true about their key rather than only that it exists.
+	// The question is whether the key works, whatever it is allowed to do. This
+	// path needs no permission, but the API checks any key it is sent before it
+	// looks at the path: a working key gets 200, a bad one 401, and the key of
+	// a suspended account 403. It uses no credit. The balance path was wrong here, because a
+	// key that can only look up slips answers 403 there and showed red.
+	//
+	// With no key at all this path also answers 200, so the Authorization header
+	// must always be sent. `authenticate` above sends it even when the field is
+	// empty, and an empty key gets 401.
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: '={{$credentials.baseUrl}}',
-			url: '/api/billing/balance',
+			url: '/api/api-keys/scopes',
 			method: 'GET',
 		},
+		// n8n shows the bare status text for an error without a rule, which is
+		// enough for a 401. A rule sees only the status, not the body, so each
+		// message has to be true for every cause of that status:
+		// - 403: a suspended account, or Cloudflare or a proxy on the way.
+		// - 429: a bad key from an address that already sent several, or a good key
+		//   over its rate limit.
+		rules: [
+			{
+				type: 'responseCode',
+				properties: {
+					value: 403,
+					message:
+						'This request was refused. Your Checkslip account may be suspended, or something between n8n and Checkslip, such as a company proxy, may have blocked the request. Message the Checkslip team on LINE at @201rehgf and tell us the email you sign in with.',
+				},
+			},
+			{
+				type: 'responseCode',
+				properties: {
+					value: 429,
+					message:
+						'Checkslip got too many requests and did not finish this test. Check that you copied the whole key, then try again later.',
+				},
+			},
+		],
 	};
 }

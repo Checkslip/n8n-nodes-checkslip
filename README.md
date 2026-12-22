@@ -147,6 +147,7 @@ dependency appears.
 
 ## Links
 
+- Guide to this node: https://checkslip.com/en/docs/n8n
 - Documentation: https://checkslip.com/en/docs
 - API reference: https://checkslip.com/en/docs/reference
 - Error codes: https://checkslip.com/en/docs/errors

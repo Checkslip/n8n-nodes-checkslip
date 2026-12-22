@@ -23,6 +23,17 @@ such commit on the branch and treated the entire history as unreleased, so the 0
 
 `last-release-sha` names the boundary directly, which fixes it without moving the tag.
 
+### Take the line out once 0.2.0 is published
+
+`last-release-sha` is a one-off. Release-please's own manifest documentation says to remove or change it once a
+good release pull request has been merged, and leaving it in pins the boundary at 0.1.0 for good: the 0.3.0
+changelog would list 0.2.0's changes a second time.
+
+So, as the first task after 0.2.0 reaches npm, open a pull request that deletes the `"last-release-sha"` line from
+`release-please-config.json` and this section from this file. Nothing replaces it. Tag `0.2.0` is cut from `main`
+by release-please, so it is a real ancestor and release-please finds it by itself, which is the case for every
+release from 0.2.0 onward. Only `0.1.0`, tagged by hand before the rewrite, was ever off-branch.
+
 **Check this line after any further history rewrite.** It is a raw sha: a rewrite replaces the commit and leaves
 the line pointing at nothing, and the symptom is a changelog that quietly grows the whole history back. Find the
 replacement by tree:

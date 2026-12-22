@@ -99,7 +99,7 @@ async function httpRequestWithAuthentication(apiKey, options) {
 }
 
 /** A fake IExecuteFunctions carrying one item's parameters. */
-export function context({ baseUrl, params, items = [{ json: {} }], continueOnFail = false, binary }) {
+export function context({ baseUrl, params, items = [{ json: {} }], continueOnFail = false, onError, binary }) {
 	const calls = [];
 	return {
 		calls,
@@ -111,7 +111,7 @@ export function context({ baseUrl, params, items = [{ json: {} }], continueOnFai
 			throw new Error(`test harness: no parameter "${name}"`);
 		},
 		continueOnFail: () => continueOnFail,
-		getNode: () => ({ name: "Checkslip", type: "n8n-nodes-checkslip.checkslip", typeVersion: 1 }),
+		getNode: () => ({ name: "Checkslip", type: "n8n-nodes-checkslip.checkslip", typeVersion: 1, onError }),
 		helpers: {
 			assertBinaryData: () => {
 				if (!binary) throw new Error("no binary data");

@@ -5,7 +5,6 @@
 
 ### Features
 
-* reach the API through n8n's helper instead of the bundled SDK ([9a2ab98](https://github.com/Checkslip/n8n-nodes-checkslip/commit/9a2ab983e97817f469a83f845308d2f7c6d596a5))
 * reach the API through n8n's helper instead of the bundled SDK ([fc823da](https://github.com/Checkslip/n8n-nodes-checkslip/commit/fc823da96e3a9d3ba3c79d2bd47a4d72cbc46a96))
 
 

@@ -24,7 +24,7 @@ import {
 	sleep,
 } from 'n8n-workflow';
 
-import { errorText } from './errors';
+import { errorText, NO_ANSWER } from './errors';
 
 /** Copied from the SDK's DEFAULT_TIMEOUT_MS. */
 const TIMEOUT_MS = 30_000;
@@ -169,13 +169,14 @@ function failureFromResponse(status: number, raw: string, headers: unknown): Api
 	} catch {
 		// Not JSON, for example a proxy's HTML page. The status still says something.
 	}
-	const text = errorText(code);
+	const requestId = headerValue(headers, 'x-request-id');
+	const text = errorText(code, requestId);
 	return {
 		message: `${status}${code ? ` ${code}` : ''}: ${text.message}`,
 		description: text.description,
 		status,
 		code,
-		requestId: headerValue(headers, 'x-request-id'),
+		requestId,
 		transport: false,
 	};
 }
@@ -277,7 +278,7 @@ export async function checkslipRequest(
 				message: timedOut
 					? `Request timed out after ${TIMEOUT_MS} ms.`
 					: `Request to ${req.method} ${req.path} failed: ${cause}`,
-				description: 'No answer came back from Checkslip. Check the connection, then try again.',
+				description: NO_ANSWER,
 				status: undefined,
 				code: undefined,
 				requestId: undefined,
@@ -302,7 +303,7 @@ export async function checkslipRequest(
 				// as an API problem instead, so the item carries a usable message.
 				throw apiError(context, {
 					message: `${status}: the API returned a body that is not JSON`,
-					description: errorText(undefined).description,
+					description: errorText(undefined, headerValue(response.headers, 'x-request-id')).description,
 					status,
 					code: undefined,
 					requestId: headerValue(response.headers, 'x-request-id'),

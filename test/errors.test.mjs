@@ -55,10 +55,10 @@ async function fail(reply) {
 
 const CASES = [
 	["a known code", problem(401, "UNAUTHENTICATED"), "UNAUTHENTICATED", /^401 UNAUTHENTICATED: Authentication failed\.$/],
-	["a code this version does not know", problem(422, "SOMETHING_NEW"), "SOMETHING_NEW", /^422 SOMETHING_NEW: Checkslip /],
-	["no code at all", problem(422), null, /^422: Checkslip /],
-	["a code that is not a code", problem(422, "รหัสผิด"), null, /^422: Checkslip /],
-	["a body that is not JSON", { status: 422, requestId: "req_abc", body: "<h1>ระบบขัดข้อง</h1>" }, null, /^422: Checkslip /],
+	["a code this version does not know", problem(422, "SOMETHING_NEW"), "SOMETHING_NEW", /^422 SOMETHING_NEW: This request could not be completed\.$/],
+	["no code at all", problem(422), null, /^422: This request could not be completed\.$/],
+	["a code that is not a code", problem(422, "รหัสผิด"), null, /^422: This request could not be completed\.$/],
+	["a body that is not JSON", { status: 422, requestId: "req_abc", body: "<h1>ระบบขัดข้อง</h1>" }, null, /^422: This request could not be completed\.$/],
 ];
 
 for (const [name, reply, code, message] of CASES) {
@@ -71,7 +71,7 @@ for (const [name, reply, code, message] of CASES) {
 		assert.equal(item.code, code);
 		assert.equal(item.status, reply.status);
 		assert.equal(item.request_id, "req_abc");
-		assert.ok(thrown.description, "n8n shows the description under the message, so it must say what to do");
+		assert.match(thrown.description, / Request id: req_abc\.$/, "a stopped workflow shows the request id nowhere else");
 	});
 }
 

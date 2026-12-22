@@ -84,10 +84,18 @@ fields:
 | `status` | The HTTP status, or `null` |
 | `request_id` | The request id to quote to support, or `null` |
 
+A failed item has no `outcome`, so check for `error` before the IF on `outcome`. Otherwise a failed
+lookup looks like a transfer that was not found. This includes `UNAVAILABLE`, which is what you get
+when the bank or wallet does not show the transfer yet.
+
 `code` is what to branch on: `INVALID_QR` means ask for another image, and a `402` means the account
 is out of credit. When `code`, `status` and `request_id` are all `null`, no answer came from the API:
 the network failed, the request timed out, or the item had no image in the binary field you chose.
 `error` says which.
+
+With **On Error** set to **Continue (using error output)**, the failing item leaves through the Error
+output, and n8n may keep only `error`. That text starts with the status and the code, for example
+`422 INVALID_QR:`.
 
 ## Retries
 

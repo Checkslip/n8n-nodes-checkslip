@@ -1,16 +1,17 @@
 # n8n-nodes-checkslip
 
-n8n community node for the [Checkslip slip lookup API](https://checkslip.com). Send the slip image or its QR text from your workflow, and Checkslip asks the source that holds the transfer for its details. Your workflow decides what to do with the result. 1 credit is taken only when the transfer is found.
+n8n community node for the [Checkslip slip lookup API](https://checkslip.com). Send the slip image or its QR text from your workflow, and Checkslip asks the source that issued the slip (the bank or wallet it came from) for the transfer details. Your workflow decides what to do with the result. 1 credit is taken only when the transfer is found.
 
 ## Install
 
-In n8n, go to **Settings → Community nodes → Install** and enter:
+In n8n, go to **Instance settings → Community nodes → Install** and enter:
 
 ```
 n8n-nodes-checkslip
 ```
 
-Self-hosted n8n only. Community nodes cannot be installed on n8n Cloud unless they are verified.
+Self-hosted n8n only. Community nodes cannot be installed on n8n Cloud unless they are verified, and
+only an Owner or an Admin of the n8n instance can install one.
 
 This node is not verified yet, so a current n8n refuses to install it until you allow unverified
 packages. Set this on the n8n server and restart it:
@@ -19,7 +20,10 @@ packages. Set this on the n8n server and restart it:
 N8N_UNVERIFIED_PACKAGES_ENABLED=true
 ```
 
-Without it the install fails with `Package n8n-nodes-checkslip is not vetted for installation`. Once the node is verified, it installs without this variable.
+Without it the install fails with `Package n8n-nodes-checkslip is not vetted for installation`. Once
+the node is verified, it installs without this variable. This variable allows every unverified
+community package on that n8n, not only this one. If you would rather not enable it, call the API
+directly with n8n's HTTP Request node.
 
 ## Quick start
 

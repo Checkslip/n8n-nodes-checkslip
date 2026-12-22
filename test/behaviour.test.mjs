@@ -154,6 +154,24 @@ test("continueOnFail reports error, code, status and request_id and keeps going"
 	assert.equal(json.request_id, "req_abc");
 });
 
+// n8n routes on `item.error`, and erases the json of an item that has it on a
+// plain Continue. So it must be there in one mode and absent in the other.
+test("only the error-output mode marks the failed item for n8n's Error branch", async () => {
+	for (const [onError, marked] of [["continueErrorOutput", true], ["continueRegularOutput", false]]) {
+		const s = await api([{ status: 422, requestId: "req_abc", body: { code: "INVALID_QR" } }]);
+		const out = await run(
+			context({
+				baseUrl: s.baseUrl,
+				continueOnFail: true,
+				onError,
+				params: { operation: "lookupSlip", inputType: "qr", qr: "q", clientReference: "" },
+			}),
+		);
+		assert.equal(out[0][0].error !== undefined, marked, onError);
+		assert.equal(out[0][0].json.code, "INVALID_QR", onError);
+	}
+});
+
 test("an item with no image fails before any request, with no code or status", async () => {
 	const s = await api([{ status: 200, body: FOUND }]);
 	const out = await run(

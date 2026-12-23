@@ -12,12 +12,11 @@ import { defineConfig } from "tsup";
 // helper instead (see nodes/Checkslip/transport.ts). `dependencies` stays
 // absent and scripts/check-no-runtime-deps.mjs fails the build if it returns.
 // `n8n-workflow` is external because n8n provides it at runtime.
-// Read with a path relative to the process's working directory, not
-// `import.meta.url`: tsconfig sets `module: commonjs`, under which TypeScript
-// rejects import.meta outright (TS1343), and this file is type-checked.
-const { version } = JSON.parse(readFileSync("./package.json", "utf8")) as {
-  version: string;
-};
+//
+// This file is .mjs, like the other build scripts. n8n's rules read every .ts
+// file as node code and refuse `node:fs` there; this one only runs at build
+// time and is not in the package.
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
 export default defineConfig({
   entry: ["credentials/CheckslipApi.credentials.ts", "nodes/Checkslip/Checkslip.node.ts"],

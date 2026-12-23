@@ -50,16 +50,35 @@ test("lookup by QR sends the SDK's request and returns the body untouched", asyn
 	assert.deepEqual(out[0][0].json, FOUND, "the API's answer is passed through as it came");
 });
 
-test("client_reference is sent only when set", async () => {
-	const s = await api([{ status: 200, body: FOUND }]);
-	await run(
-		context({
-			baseUrl: s.baseUrl,
-			params: { operation: "lookupSlip", inputType: "qr", qr: "q", clientReference: "order-1" },
-		}),
-	);
-	assert.deepEqual(JSON.parse(s.seen[0].text), { qr: "q", client_reference: "order-1" });
-});
+// `clientReference` at the top level is where 0.2.2 and earlier saved it.
+const REFERENCES = [
+	["under Additional Fields", { additionalFields: { clientReference: "order-1" } }, "order-1"],
+	["saved by 0.2.2", { clientReference: "order-1" }, "order-1"],
+	["both, the new field wins", { clientReference: "old", additionalFields: { clientReference: "new" } }, "new"],
+	["both, the new one left empty", { clientReference: "old", additionalFields: { clientReference: "" } }, undefined],
+	["not added", { clientReference: "", additionalFields: {} }, undefined],
+	["added and left empty", { clientReference: "", additionalFields: { clientReference: "" } }, undefined],
+	["an expression with no value", { clientReference: "", additionalFields: { clientReference: undefined } }, undefined],
+];
+for (const [name, fields, expected] of REFERENCES) {
+	test(`client_reference, ${name}`, async () => {
+		const s = await api([{ status: 200, body: FOUND }]);
+		const base = { operation: "lookupSlip", ...fields };
+		await run(context({ baseUrl: s.baseUrl, params: { ...base, inputType: "qr", qr: "q" } }));
+		assert.deepEqual(
+			JSON.parse(s.seen[0].text),
+			expected === undefined ? { qr: "q" } : { qr: "q", client_reference: expected },
+		);
+
+		const binary = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(16)]);
+		await run(
+			context({ baseUrl: s.baseUrl, binary, params: { ...base, inputType: "image", binaryPropertyName: "data" } }),
+		);
+		const sent = /name="client_reference"\r\n\r\n([^\r]*)\r\n/.exec(s.seen[1].text)?.[1];
+		assert.equal(sent, expected);
+		assert.equal(s.seen[1].text.includes("client_reference"), expected !== undefined);
+	});
+}
 
 test("an image goes as multipart, field image, filename slip<ext>", async () => {
 	const s = await api([{ status: 200, body: FOUND }]);

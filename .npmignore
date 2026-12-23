@@ -3,6 +3,6 @@ credentials/
 nodes/
 scripts/
 test/
-tsup.config.ts
+tsup.config.mjs
 tsconfig.json
 .eslintrc.js

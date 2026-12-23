@@ -42,7 +42,7 @@
   "scripts": {
     "build": "tsup && node scripts/copy-icons.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint credentials nodes",
+    "lint": "eslint . --max-warnings 0",
     "format": "prettier --write credentials nodes",
     "pretest": "npm run build",
     "test": "node --test test/*.test.mjs",

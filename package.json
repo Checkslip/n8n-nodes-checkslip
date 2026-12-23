@@ -58,13 +58,13 @@
   "devDependencies": {
     "@checkslip/sdk": "^0.14.1",
     "@n8n/node-cli": "^1.6.5",
-    "@types/node": "^22.20.8",
-    "eslint": "^9.29.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
     "n8n-nodes-checkslip-0.1.0": "npm:n8n-nodes-checkslip@0.1.0",
-    "n8n-workflow": "^1.82.0",
+    "n8n-workflow": "^3.7.2",
     "prettier": "^3.4.2",
-    "tsup": "^8.3.5",
-    "typescript": "^5.7.2"
+    "tsup": "^9.0.0",
+    "typescript": "^7.1.2"
   },
   "type": "commonjs"
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/Checkslip/n8n-nodes-checkslip/compare/0.2.2...0.2.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* move Your Reference into Additional Fields ([5b02c40](https://github.com/Checkslip/n8n-nodes-checkslip/commit/5b02c40ba7737ab7fa47a80cb2b476242f96b6c9))
+
 ## [0.2.2](https://github.com/Checkslip/n8n-nodes-checkslip/compare/0.2.1...0.2.2) (2026-12-22)
 
 

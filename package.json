@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-checkslip",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "n8n node for the Checkslip API: send a Thai bank or wallet slip (image or QR text) to ask the bank or wallet that issued it whether that transfer is there, and get its details when it is found.",
   "keywords": [
     "n8n-community-node-package",

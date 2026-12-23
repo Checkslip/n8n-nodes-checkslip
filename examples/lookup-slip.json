@@ -14,7 +14,7 @@
         "operation": "lookupSlip",
         "inputType": "qr",
         "qr": "0033000600000101030060000000000000000000",
-        "clientReference": "order-1234"
+        "additionalFields": { "clientReference": "order-1234" }
       },
       "id": "a1000000-0000-4000-8000-000000000002",
       "name": "Checkslip",

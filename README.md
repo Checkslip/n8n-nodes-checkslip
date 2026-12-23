@@ -40,8 +40,12 @@ Send either the QR text or an image:
 - **Slip Image**: a picture of the slip, read from a binary field on the incoming item
   (`data` by default), so it chains straight onto an HTTP Request, Telegram or Gmail node.
 
-**Your Reference** is optional and comes back on the result and in webhooks, which makes it the
-simplest way to tie an answer to an order.
+**Your Reference** is optional. To set it, select **Add Field** under **Additional Fields**. It comes
+back on the result and in webhooks, which makes it the simplest way to tie an answer to an order.
+
+A workflow saved with 0.2.2 or earlier keeps sending the reference it already has, even though the
+node no longer shows it. To change that reference, add **Your Reference** under **Additional Fields**.
+To stop sending it, add the field and leave it empty.
 
 The answer is passed through exactly as the API returned it.
 

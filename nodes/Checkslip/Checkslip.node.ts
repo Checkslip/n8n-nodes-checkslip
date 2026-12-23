@@ -100,13 +100,32 @@ export class Checkslip implements INodeType {
 				description: 'The name of the binary field on this item that holds the slip image',
 			},
 			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: { show: { operation: ['lookupSlip'] } },
+				options: [
+					{
+						displayName: 'Your Reference',
+						name: 'clientReference',
+						type: 'string',
+						default: '',
+						description:
+							'Your own reference, such as an order ID. It comes back on the result and in webhooks. Up to 128 printable ASCII characters.',
+					},
+				],
+			},
+			// Where 0.2.2 and earlier kept Your Reference. n8n drops a saved
+			// parameter the node does not declare, so without this a workflow saved
+			// back then would stop sending its reference, with no error.
+			{
 				displayName: 'Your Reference',
 				name: 'clientReference',
-				type: 'string',
+				type: 'hidden',
 				default: '',
 				displayOptions: { show: { operation: ['lookupSlip'] } },
-				description:
-					'Your own reference, such as an order ID. It comes back on the result and in webhooks. Up to 128 printable ASCII characters.',
 			},
 		],
 	};
@@ -130,7 +149,14 @@ export class Checkslip implements INodeType {
 			let json: unknown;
 
 			if (operation === 'lookupSlip') {
-				const clientReference = this.getNodeParameter('clientReference', i, '') as string;
+				// The field under Additional Fields wins whenever it was added, even
+				// left empty: that is how someone stops an older workflow's reference.
+				const additionalFields = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
+				const clientReference = (
+					'clientReference' in additionalFields
+						? (additionalFields.clientReference ?? '')
+						: this.getNodeParameter('clientReference', i, '')
+				) as string;
 
 				if ((this.getNodeParameter('inputType', i) as string) === 'image') {
 					const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;

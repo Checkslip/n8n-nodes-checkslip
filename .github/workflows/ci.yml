@@ -161,3 +161,9 @@ jobs:
       - name: A failed lookup takes the output On Error asks for
         timeout-minutes: 10
         run: node test/n8n/on-error.mjs
+
+      # n8n drops a saved parameter the node does not declare, before the node
+      # runs, so the unit tests cannot see a reference saved by 0.2.2 go missing.
+      - name: Your Reference is sent, from new and older workflows
+        timeout-minutes: 5
+        run: node test/n8n/client-reference.mjs
